@@ -148,11 +148,15 @@ $(function () {
         const tab = $(this).data("att-tab");
         $("[data-att-tab]").removeClass("active");
         $(`[data-att-tab='${tab}']`).addClass("active");
-        if (tab === "mark") {
-            $("#tabSessionLogs").addClass("d-none");
+        $("#tabEnrolledStudents, #tabSubmissionsForum, #tabMarkAttendance, #tabSessionLogs").addClass("d-none");
+
+        if (tab === "enrolled") {
+            $("#tabEnrolledStudents").removeClass("d-none");
+        } else if (tab === "submissions") {
+            $("#tabSubmissionsForum").removeClass("d-none");
+        } else if (tab === "mark") {
             $("#tabMarkAttendance").removeClass("d-none");
-        } else {
-            $("#tabMarkAttendance").addClass("d-none");
+        } else if (tab === "logs") {
             $("#tabSessionLogs").removeClass("d-none");
             loadSessionsHistory();
         }

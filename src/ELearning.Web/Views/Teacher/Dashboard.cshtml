@@ -1,6 +1,6 @@
 @using System.Security.Claims
 @{
-    ViewData["Title"] = "Classroom Attendance System";
+    ViewData["Title"] = "Teacher Dashboard";
     ViewData["HideChrome"] = true;
     var fullName = User.Identity?.Name ?? "Teacher";
     var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
@@ -23,14 +23,24 @@
                 </span>
                 <div>
                     <div class="fw-bold lh-sm text-white">E-Learning</div>
-                    <div class="small text-secondary lh-sm" style="font-size: 0.75rem;">Attendance System</div>
+                    <div class="small text-secondary lh-sm" style="font-size: 0.75rem;">Teacher Portal</div>
                 </div>
             </div>
 
             <div class="admin-nav-label">MAIN MENU</div>
             <ul class="admin-nav-list">
                 <li class="admin-nav-item">
-                    <button type="button" class="admin-nav-link active" data-att-tab="mark">
+                    <button type="button" class="admin-nav-link active" data-att-tab="enrolled">
+                        <span>Enrolled Students</span>
+                    </button>
+                </li>
+                <li class="admin-nav-item">
+                    <button type="button" class="admin-nav-link" data-att-tab="submissions">
+                        <span>Submissions &amp; Forum</span>
+                    </button>
+                </li>
+                <li class="admin-nav-item">
+                    <button type="button" class="admin-nav-link" data-att-tab="mark">
                         <span>Attendance Roster</span>
                     </button>
                 </li>
@@ -72,8 +82,8 @@
     <div class="admin-main">
         <header class="admin-topbar">
             <div>
-                <h1 class="h4 fw-bold mb-0 text-dark">Classroom Attendance System</h1>
-                <p class="text-muted small mb-0">Teacher marking, session logs, and attendance rate calculation</p>
+                <h1 class="h4 fw-bold mb-0 text-dark">Teacher Dashboard</h1>
+                <p class="text-muted small mb-0">Course-wise enrolled students, student quiz/assignment/forum submissions, and classroom attendance</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="admin-pill-badge">Term: 2026-2027</span>
@@ -85,13 +95,43 @@
         </header>
 
         <!-- Sub-navigation Tabs -->
-        <div class="bg-white border-bottom px-4 d-flex gap-2">
-            <button type="button" class="att-tab-btn active" data-att-tab="mark">Mark Attendance</button>
+        <div class="bg-white border-bottom px-4 d-flex flex-wrap gap-2">
+            <button type="button" class="att-tab-btn active" data-att-tab="enrolled">Enrolled Students</button>
+            <button type="button" class="att-tab-btn" data-att-tab="submissions">Submissions &amp; Forum</button>
+            <button type="button" class="att-tab-btn" data-att-tab="mark">Mark Attendance</button>
             <button type="button" class="att-tab-btn" data-att-tab="logs">Session Logs</button>
         </div>
 
         <div class="p-3 p-md-4">
             <div id="attendanceAlertContainer" class="mb-3"></div>
+
+            <!-- Summary KPI Cards -->
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-3">
+                    <div class="user-table-card p-3 h-100">
+                        <div class="text-muted small">Assigned Courses</div>
+                        <div class="h4 fw-bold mb-0 text-dark" id="kpiTeacherCourses">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="user-table-card p-3 h-100">
+                        <div class="text-muted small">Enrolled Students</div>
+                        <div class="h4 fw-bold mb-0 text-primary" id="kpiEnrolledStudents">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="user-table-card p-3 h-100">
+                        <div class="text-muted small">Quiz &amp; Assignment Submissions</div>
+                        <div class="h4 fw-bold mb-0 text-success" id="kpiActivitySubmissions">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="user-table-card p-3 h-100">
+                        <div class="text-muted small">Forum Posts</div>
+                        <div class="h4 fw-bold mb-0 text-info" id="kpiForumPosts">0</div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Assigned Courses & Batches Card -->
             <div class="user-table-card p-3 p-md-4 mb-3">
@@ -106,8 +146,100 @@
                 </div>
             </div>
 
+            <!-- Enrolled Students Tab (Course-wise) -->
+            <div id="tabEnrolledStudents">
+                <div class="user-table-card p-3 p-md-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-0 text-dark">Course-Wise Enrolled Students</h2>
+                            <p class="text-muted small mb-0">View students enrolled across your assigned courses and batches.</p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <select id="enrolledCourseFilter" class="form-select form-select-sm" style="min-width: 220px;">
+                                <option value="">All Assigned Courses</option>
+                            </select>
+                            <input type="text" id="enrolledSearchInput" class="form-control form-control-sm" style="min-width: 220px;" placeholder="Search student name, ID, email..." />
+                        </div>
+                    </div>
+
+                    <div id="courseWiseEnrolledContainer">
+                        <div class="text-center py-4 text-muted small">Loading enrolled students...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submissions & Forum Tab -->
+            <div id="tabSubmissionsForum" class="d-none">
+                <div class="user-table-card p-3 p-md-4 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-0 text-dark">Student Submissions &amp; Forum Activity</h2>
+                            <p class="text-muted small mb-0">Review and evaluate student quiz, assignment, and forum contributions.</p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <select id="submissionCourseFilter" class="form-select form-select-sm" style="min-width: 200px;">
+                                <option value="">All Courses</option>
+                            </select>
+                            <input type="text" id="submissionSearchInput" class="form-control form-control-sm" style="min-width: 200px;" placeholder="Search student or title..." />
+                        </div>
+                    </div>
+
+                    <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Submission type filter">
+                        <button type="button" class="btn btn-primary active" data-sub-type="all">All</button>
+                        <button type="button" class="btn btn-outline-primary" data-sub-type="Quiz">Quizzes</button>
+                        <button type="button" class="btn btn-outline-primary" data-sub-type="Assignment">Assignments</button>
+                        <button type="button" class="btn btn-outline-primary" data-sub-type="Forum">Forum Posts</button>
+                    </div>
+
+                    <div id="submissionsSectionWrap">
+                        <h3 class="h6 fw-bold mb-2">Quiz &amp; Assignment Submissions</h3>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-hover align-middle dir-table mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Course &amp; Week</th>
+                                        <th>Activity</th>
+                                        <th>Submitted</th>
+                                        <th>Score / Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherSubmissionsBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-3 text-muted">Loading submissions...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="forumSectionWrap">
+                        <h3 class="h6 fw-bold mb-2">Student Forum Posts</h3>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle dir-table mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Author</th>
+                                        <th>Course &amp; Forum</th>
+                                        <th>Message</th>
+                                        <th>Posted At</th>
+                                        <th class="text-end">Workspace</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherForumBody">
+                                    <tr>
+                                        <td colspan="5" class="text-center py-3 text-muted">Loading forum posts...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Mark Attendance Tab -->
-            <div id="tabMarkAttendance">
+            <div id="tabMarkAttendance" class="d-none">
                 <div class="user-table-card p-3 p-md-4 mb-3">
                     <div class="mb-3">
                         <h2 class="h6 fw-bold mb-0 text-dark">Classroom Session Details</h2>
@@ -220,6 +352,42 @@
     </div>
 </div>
 
+<!-- Evaluate Submission Modal -->
+<div class="modal fade" id="evaluateSubmissionModal" tabindex="-1" aria-labelledby="evaluateSubmissionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="evaluateSubmissionForm">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="evaluateSubmissionModalLabel">Evaluate Student Submission</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="evalSubmissionId" />
+                    <div class="mb-2 small text-muted" id="evalSubmissionMeta"></div>
+                    <div class="mb-3 p-2 bg-light border rounded small" id="evalSubmissionContent"></div>
+                    <div class="mb-3">
+                        <label for="evalObtainedMarks" class="form-label small fw-semibold">Obtained Marks <span id="evalMaxMarksLabel" class="text-muted"></span></label>
+                        <input type="number" step="0.01" min="0" id="evalObtainedMarks" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="evalFeedback" class="form-label small fw-semibold">Teacher Feedback</label>
+                        <textarea id="evalFeedback" class="form-control" rows="3" placeholder="Optional feedback for the student..."></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="evalIsPublished" checked />
+                        <label class="form-check-label small" for="evalIsPublished">Publish grade to student</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">Save Evaluation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script src="~/js/teacher-attendance.js" asp-append-version="true"></script>
+    <script src="~/js/teacher-dashboard.js" asp-append-version="true"></script>
 }
