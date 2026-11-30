@@ -151,7 +151,7 @@ $(function () {
         const labels = pts.map(p => `<text x="${p.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="9" fill="#64748b">${p.label}</text>`).join("");
 
         $("#chartCourseAreaTrend").html(`
-            <svg viewBox="0 0 ${w} ${h}" class="w-100" style="height:175px;">
+            <svg viewBox="0 0 ${w} ${h}" class="w-full max-w-full block" style="height:175px;">
                 <defs>
                     <linearGradient id="courseAreaGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#2563eb" stop-opacity="0.32" />
@@ -169,6 +169,16 @@ $(function () {
 
     function loadAnalytics() {
         $.get("/api/admin/analytics").done(function (data) {
+            if (data && data.roles) {
+                const totalUsers = (data.roles.students || 0) + (data.roles.teachers || 0) + (data.roles.admins || 0);
+                $("#statTotalUsers").text(totalUsers);
+                $("#statActiveUsers").text(data.roles.active || 0);
+                $("#statStudents").text(data.roles.students || 0);
+                $("#statTeachers").text(data.roles.teachers || 0);
+            }
+            if (data && data.pipeline) {
+                $("#statCourses").text(data.pipeline.totalCourses || 0);
+            }
             renderAttendanceChart(data.attendance);
             renderSectionBars(data.sections);
             renderRoleBreakdown(data.roles);

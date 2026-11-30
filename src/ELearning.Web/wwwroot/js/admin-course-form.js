@@ -104,7 +104,7 @@ $(function () {
                 imagePath: ($("#courseImagePath").val() || "").trim() || null
             }),
             success: function () {
-                window.location.href = "/Admin/Dashboard#courses";
+                window.location.href = "/Admin/Courses";
             },
             error: function (xhr) {
                 showToast("Save Error", xhr.responseJSON?.message || "Failed to save course.", true);

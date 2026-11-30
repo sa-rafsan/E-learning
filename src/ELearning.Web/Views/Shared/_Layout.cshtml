@@ -13,35 +13,47 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f5f0" />
+    <meta name="theme-color" content="#f8fafc" />
     <title>@ViewData["Title"] | E-learning</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="~/css/tailwind-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/ELearning.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
     @if (!hideChrome)
     {
-        <header class="site-header">
-            <nav class="site-nav container" aria-label="Main navigation">
-                <a class="brand" asp-controller="Home" asp-action="Index" aria-label="E-learning home">
-                    <span class="brand-mark">e</span>
-                    <span>learning<span class="brand-period">.</span></span>
+        <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+            <nav class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between" aria-label="Main navigation">
+                <a class="inline-flex items-center gap-2.5 font-bold text-slate-900 dark:text-white no-underline" asp-controller="Home" asp-action="Index">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">E</span>
+                    <span class="text-base tracking-tight">E-Learning</span>
                 </a>
-                <div class="nav-links d-flex align-items-center gap-3">
-                    <a asp-controller="Courses" asp-action="Index">Explore courses</a>
+                <div class="flex items-center gap-4 text-sm font-medium">
+                    <a asp-controller="Courses" asp-action="Index" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 no-underline transition">Courses</a>
                     @if (isAuthenticated)
                     {
-                        <a asp-controller="@dashboardController" asp-action="Dashboard">Dashboard</a>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
-                            <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill px-3">Sign out</button>
+                        <a asp-controller="@dashboardController" asp-action="Dashboard" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 no-underline transition">Dashboard</a>
+                        <a href="/Messages" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 no-underline transition">Messages</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="inline m-0">
+                            <button type="submit" class="ui-btn ui-btn-outline ui-btn-sm">Sign out</button>
                         </form>
                     }
                     else
                     {
-                        <a class="nav-cta" asp-controller="Account" asp-action="Login">Sign in <span aria-hidden="true">&rarr;</span></a>
+                        <a class="ui-btn ui-btn-primary ui-btn-sm" asp-controller="Account" asp-action="Login">Sign in &rarr;</a>
                     }
                 </div>
             </nav>
@@ -52,20 +64,22 @@
     </main>
     @if (!hideChrome)
     {
-        <footer class="site-footer">
-            <div class="container footer-inner">
-                <a class="brand footer-brand" asp-controller="Home" asp-action="Index">
-                    <span class="brand-mark">e</span>
-                    <span>learning<span class="brand-period">.</span></span>
-                </a>
-                <p>Make room for what’s next.</p>
-                <span>&copy; @DateTime.UtcNow.Year E-learning</span>
+        <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+                <span class="font-semibold text-slate-700 dark:text-slate-300">E-Learning Platform</span>
+                <span>&copy; @DateTime.UtcNow.Year E-learning. All rights reserved.</span>
             </div>
         </footer>
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/ui-core.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (isAuthenticated)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+        <script src="~/js/notifications-client.js" asp-append-version="true"></script>
+        <script src="~/js/topbar.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

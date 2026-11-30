@@ -13,15 +13,16 @@ $(function () {
 
     function formatDate(iso) {
         if (!iso) return "-";
-        const d = new Date(iso);
+        const s = String(iso);
+        const d = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : s + "Z");
         return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString();
     }
 
     function showDashboardAlert(message, type) {
         $("#attendanceAlertContainer").html(`
-            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            <div class="ui-alert ui-alert-${type === "danger" ? "danger" : "success"} mb-3">
                 <span>${escapeHtml(message)}</span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="text-current opacity-60 hover:opacity-100 bg-transparent border-0 cursor-pointer" data-ui-dismiss="alert" aria-label="Close">&times;</button>
             </div>`);
     }
 
@@ -255,7 +256,7 @@ $(function () {
         $("#evalFeedback").val(sub.feedback || "");
         $("#evalIsPublished").prop("checked", sub.isPublished !== false);
 
-        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById("evaluateSubmissionModal"));
+        const modal = UIModal.getOrCreateInstance(document.getElementById("evaluateSubmissionModal"));
         modal.show();
     });
 
@@ -272,7 +273,7 @@ $(function () {
             contentType: "application/json",
             data: JSON.stringify({ obtainedMarks, feedback, isPublished }),
             success: function () {
-                bootstrap.Modal.getOrCreateInstance(document.getElementById("evaluateSubmissionModal")).hide();
+                UIModal.getOrCreateInstance(document.getElementById("evaluateSubmissionModal")).hide();
                 showDashboardAlert("Evaluation saved successfully.", "success");
                 loadTeacherDashboard();
             },

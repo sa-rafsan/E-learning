@@ -9,9 +9,9 @@ $(function () {
     const editCourseModalEl = document.getElementById("editCourseModal");
     const manageCourseModalEl = document.getElementById("manageCourseModal");
 
-    const createCourseModal = createCourseModalEl ? new bootstrap.Modal(createCourseModalEl) : null;
-    const editCourseModal = editCourseModalEl ? new bootstrap.Modal(editCourseModalEl) : null;
-    const manageCourseModal = manageCourseModalEl ? new bootstrap.Modal(manageCourseModalEl) : null;
+    const createCourseModal = createCourseModalEl ? new UIModal(createCourseModalEl) : null;
+    const editCourseModal = editCourseModalEl ? new UIModal(editCourseModalEl) : null;
+    const manageCourseModal = manageCourseModalEl ? new UIModal(manageCourseModalEl) : null;
 
     function escapeHtml(text) {
         return $("<div>").text(text ?? "").html();
@@ -19,17 +19,17 @@ $(function () {
 
     function showCourseAlert(message, type) {
         $("#adminAlertContainer").html(`
-            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            <div class="ui-alert ui-alert-${type === "danger" ? "danger" : "success"} mb-3">
                 <span>${escapeHtml(message)}</span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="text-current opacity-60 hover:opacity-100 bg-transparent border-0 cursor-pointer" data-ui-dismiss="alert" aria-label="Close">&times;</button>
             </div>`);
     }
 
     function showManageAlert(message, type) {
         $("#manageCourseAlert").html(`
-            <div class="alert alert-${type} alert-dismissible fade show py-2 small" role="alert">
+            <div class="ui-alert ui-alert-${type === "danger" ? "danger" : "success"} mb-3">
                 <span>${escapeHtml(message)}</span>
-                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="text-current opacity-60 hover:opacity-100 bg-transparent border-0 cursor-pointer" data-ui-dismiss="alert" aria-label="Close">&times;</button>
             </div>`);
     }
 
@@ -58,6 +58,10 @@ $(function () {
             const thumb = c.imagePath
                 ? `<img src="${escapeHtml(c.imagePath)}" alt="${escapeHtml(c.title)}" class="rounded object-fit-cover border me-2" style="width:36px;height:28px;" />`
                 : "";
+            const hasBasicDeps = (c.enrolledStudentsCount || 0) > 0 || (c.batchesCount || 0) > 0;
+            const deleteBtn = hasBasicDeps
+                ? `<button type="button" class="btn btn-sm btn-outline-danger ms-1" disabled title="Cannot delete course with active batches or enrolled students">Delete</button>`
+                : `<button type="button" class="btn btn-sm btn-outline-danger btn-delete-course ms-1" data-id="${c.id}" data-title="${escapeHtml(c.title)}">Delete</button>`;
             return `
             <tr>
                 <td class="fw-semibold">${thumb}${escapeHtml(c.title)}</td>
@@ -69,6 +73,7 @@ $(function () {
                 <td class="text-end text-nowrap">
                     <button type="button" class="btn btn-sm btn-outline-primary btn-edit-course me-1" data-id="${c.id}">Edit</button>
                     <button type="button" class="btn btn-sm btn-primary btn-manage-course" data-id="${c.id}">Manage</button>
+                    ${deleteBtn}
                 </td>
             </tr>`;
         });
@@ -286,31 +291,31 @@ $(function () {
                     </select>
                 </td>
                 <td>
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary bg-white text-dark dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
-                            <span class="row-batch-label text-truncate">${escapeHtml(batchLabel)}</span>
+                    <div class="relative">
+                        <button class="ui-input text-xs py-1.5 flex items-center justify-between text-left cursor-pointer" type="button" data-ui-dropdown="manageBatchMenu">
+                            <span class="row-batch-label truncate">${escapeHtml(batchLabel)}</span>
                         </button>
-                        <div class="dropdown-menu p-2 shadow-sm w-100" style="min-width: 220px; max-height: 220px; overflow-y: auto;">
+                        <div id="manageBatchMenu" data-ui-dropdown-menu class="hidden absolute left-0 mt-1 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50" style="min-width: 220px; max-height: 220px; overflow-y: auto;">
                             ${buildBatchDropdownMenuHtml(batchCodes)}
                         </div>
                     </div>
                 </td>
                 <td>
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary bg-white text-dark dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
-                            <span class="row-section-label text-truncate">${escapeHtml(secLabel)}</span>
+                    <div class="relative">
+                        <button class="ui-input text-xs py-1.5 flex items-center justify-between text-left cursor-pointer" type="button" data-ui-dropdown="manageSectionMenu">
+                            <span class="row-section-label truncate">${escapeHtml(secLabel)}</span>
                         </button>
-                        <div class="dropdown-menu p-2 shadow-sm w-100" style="min-width: 160px; max-height: 220px; overflow-y: auto;">
+                        <div id="manageSectionMenu" data-ui-dropdown-menu class="hidden absolute left-0 mt-1 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50" style="min-width: 160px; max-height: 220px; overflow-y: auto;">
                             ${buildSectionDropdownMenuHtml(selectedSections)}
                         </div>
                     </div>
                 </td>
                 <td>
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary bg-white text-dark dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
-                            <span class="row-student-label text-truncate">${escapeHtml(stuLabel)}</span>
+                    <div class="relative">
+                        <button class="ui-input text-xs py-1.5 flex items-center justify-between text-left cursor-pointer" type="button" data-ui-dropdown="manageStudentMenu">
+                            <span class="row-student-label truncate">${escapeHtml(stuLabel)}</span>
                         </button>
-                        <div class="dropdown-menu p-2 shadow-sm w-100" style="min-width: 260px; max-height: 260px; overflow-y: auto;">
+                        <div id="manageStudentMenu" data-ui-dropdown-menu class="hidden absolute right-0 mt-1 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50" style="min-width: 260px; max-height: 260px; overflow-y: auto;">
                             ${buildStudentDropdownMenuHtml(studentIds)}
                         </div>
                     </div>
@@ -681,6 +686,26 @@ $(function () {
                 });
             },
             error: xhr => showManageAlert(xhr.responseJSON?.message || "Failed to create batch.", "danger")
+        });
+    });
+
+    $(document).on("click", ".btn-delete-course", function () {
+        const id = $(this).data("id");
+        const title = $(this).data("title") || "this course";
+        if (!confirm(`Are you sure you want to delete "${title}"?`)) {
+            return;
+        }
+
+        $.ajax({
+            url: `/api/admin/courses/${id}`,
+            method: "DELETE",
+            success: function (res) {
+                showCourseAlert(res?.message || "Course deleted successfully.", "success");
+                loadCourses();
+            },
+            error: function (xhr) {
+                showCourseAlert(xhr.responseJSON?.message || "Failed to delete course.", "danger");
+            }
         });
     });
 

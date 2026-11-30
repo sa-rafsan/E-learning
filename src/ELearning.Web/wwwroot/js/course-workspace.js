@@ -7,12 +7,12 @@ $(function () {
     let workspaceData = null;
     let quizTimerInterval = null;
 
-    const activityModal = new bootstrap.Modal(document.getElementById("activityDetailModal"));
-    const editWeekModal = canManage ? new bootstrap.Modal(document.getElementById("editWeekModal")) : null;
-    const addTopicModal = canManage ? new bootstrap.Modal(document.getElementById("addTopicModal")) : null;
-    const addMaterialModal = canManage ? new bootstrap.Modal(document.getElementById("addMaterialModal")) : null;
-    const createActivityModal = canManage ? new bootstrap.Modal(document.getElementById("createActivityModal")) : null;
-    const submissionsModal = canManage ? new bootstrap.Modal(document.getElementById("submissionsModal")) : null;
+    const activityModal = new UIModal(document.getElementById("activityDetailModal"));
+    const editWeekModal = canManage ? new UIModal(document.getElementById("editWeekModal")) : null;
+    const addTopicModal = canManage ? new UIModal(document.getElementById("addTopicModal")) : null;
+    const addMaterialModal = canManage ? new UIModal(document.getElementById("addMaterialModal")) : null;
+    const createActivityModal = canManage ? new UIModal(document.getElementById("createActivityModal")) : null;
+    const submissionsModal = canManage ? new UIModal(document.getElementById("submissionsModal")) : null;
 
     function esc(t) { return $("<div>").text(t ?? "").html(); }
 
@@ -315,6 +315,18 @@ $(function () {
             else $("#actQuestionsSection").addClass("d-none");
         });
 
+        function syncQuestionMaxMarks() {
+            const rows = $("#actQuestionsContainer .act-q-row");
+            if (!rows.length) return;
+            let total = 0;
+            rows.each(function () {
+                total += parseFloat($(this).find(".q-marks").val()) || 0;
+            });
+            $("#actMaxMarks").val(total);
+        }
+
+        $(document).on("input change", "#actQuestionsContainer .q-marks", syncQuestionMaxMarks);
+
         $("#addActQuestionBtn").on("click", function () {
             $("#actQuestionsContainer").append(`
                 <div class="border rounded p-2 bg-light act-q-row">
@@ -335,6 +347,7 @@ $(function () {
                         <div class="col-md-4"><input type="text" class="form-control form-control-sm q-ans" placeholder="Correct Answer (e.g. Option A)" /></div>
                     </div>
                 </div>`);
+            syncQuestionMaxMarks();
         });
 
         $("#actFileInput").on("change", function () {
@@ -459,40 +472,48 @@ $(function () {
                         <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
                     </form>`;
             } else if (isStudent) {
-                if (a.mySubmission) {
-                    body += `<div class="alert alert-success small">
-                        Submitted at ${new Date(a.mySubmission.submittedAtUtc).toLocaleString()}.
-                        ${a.mySubmission.isEvaluated ? `<strong>Marks: ${a.mySubmission.obtainedMarks}/${a.maxMarks}</strong>` : "Pending evaluation."}
-                        ${a.mySubmission.feedback ? `<div>Feedback: ${esc(a.mySubmission.feedback)}</div>` : ""}
+                if (a.isBlockedByAttendance) {
+                    const pct = typeof a.attendancePercentage === "number" ? `${a.attendancePercentage.toFixed(1)}%` : "below 70%";
+                    body += `<div class="ui-alert ui-alert-danger mb-3">
+                        <div class="font-semibold">Exam Access Restricted (${pct} Attendance)</div>
+                        <div class="text-xs mt-1">${esc(a.blockReason || "Minimum 70% attendance is required to sit for an examination.")}</div>
                     </div>`;
-                }
+                } else {
+                    if (a.mySubmission) {
+                        body += `<div class="alert alert-success small">
+                            Submitted at ${new Date(a.mySubmission.submittedAtUtc).toLocaleString()}.
+                            ${a.mySubmission.isEvaluated ? `<strong>Marks: ${a.mySubmission.obtainedMarks}/${a.maxMarks}</strong>` : "Pending evaluation."}
+                            ${a.mySubmission.feedback ? `<div>Feedback: ${esc(a.mySubmission.feedback)}</div>` : ""}
+                        </div>`;
+                    }
 
-                if (a.timeLimitMinutes && !a.mySubmission) {
-                    body += `<div class="alert alert-warning small fw-bold" id="quizTimerBanner">Time Remaining: ${a.timeLimitMinutes}:00</div>`;
-                }
+                    if (a.timeLimitMinutes && !a.mySubmission) {
+                        body += `<div class="alert alert-warning small fw-bold" id="quizTimerBanner">Time Remaining: ${a.timeLimitMinutes}:00</div>`;
+                    }
 
-                let qHtml = "";
-                if (a.questions && a.questions.length) {
-                    qHtml = a.questions.map((q, idx) => `
-                        <div class="border rounded p-2 mb-2 q-answer-box" data-q-id="${q.id}">
-                            <div class="small fw-semibold mb-1">${idx + 1}. ${esc(q.questionText)} (${q.marks} pts)</div>
-                            ${q.type === "ShortAnswer"
-                                ? `<input type="text" class="form-control form-control-sm q-ans-input" placeholder="Your answer..." />`
-                                : [q.optionA, q.optionB, q.optionC, q.optionD].filter(Boolean).map(opt => `
-                                    <div class="form-check small">
-                                        <input class="form-check-input q-ans-radio" type="radio" name="q_${q.id}" value="${esc(opt)}" />
-                                        <label class="form-check-label">${esc(opt)}</label>
-                                    </div>`).join("")}
-                        </div>`).join("");
-                }
+                    let qHtml = "";
+                    if (a.questions && a.questions.length) {
+                        qHtml = a.questions.map((q, idx) => `
+                            <div class="border rounded p-2 mb-2 q-answer-box" data-q-id="${q.id}">
+                                <div class="small fw-semibold mb-1">${idx + 1}. ${esc(q.questionText)} (${q.marks} pts)</div>
+                                ${q.type === "ShortAnswer"
+                                    ? `<input type="text" class="form-control form-control-sm q-ans-input" placeholder="Your answer..." />`
+                                    : [q.optionA, q.optionB, q.optionC, q.optionD].filter(Boolean).map(opt => `
+                                        <div class="form-check small">
+                                            <input class="form-check-input q-ans-radio" type="radio" name="q_${q.id}" value="${esc(opt)}" />
+                                            <label class="form-check-label">${esc(opt)}</label>
+                                        </div>`).join("")}
+                            </div>`).join("");
+                    }
 
-                body += `<form id="studentSubmitActivityForm" data-act-id="${a.id}">
-                    ${qHtml}
-                    ${(!a.questions || !a.questions.length) ? `
-                        <div class="mb-2"><label class="small fw-semibold">Submission Text</label><textarea class="form-control" id="subText" rows="3"></textarea></div>
-                        <div class="mb-2"><label class="small fw-semibold">Upload File (Optional)</label><input type="file" class="form-control form-control-sm" id="subFileInput" /><input type="hidden" id="subFilePath" /></div>` : ""}
-                    <button type="submit" class="btn btn-primary btn-sm mt-2">Submit</button>
-                </form>`;
+                    body += `<form id="studentSubmitActivityForm" data-act-id="${a.id}">
+                        ${qHtml}
+                        ${(!a.questions || !a.questions.length) ? `
+                            <div class="mb-2"><label class="small fw-semibold">Submission Text</label><textarea class="form-control" id="subText" rows="3"></textarea></div>
+                            <div class="mb-2"><label class="small fw-semibold">Upload File (Optional)</label><input type="file" class="form-control form-control-sm" id="subFileInput" /><input type="hidden" id="subFilePath" /></div>` : ""}
+                        <button type="submit" class="btn btn-primary btn-sm mt-2">Submit</button>
+                    </form>`;
+                }
 
                 if (a.timeLimitMinutes && !a.mySubmission) {
                     let secs = a.timeLimitMinutes * 60;

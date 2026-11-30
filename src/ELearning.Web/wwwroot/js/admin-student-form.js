@@ -126,7 +126,7 @@ $(function () {
             contentType: "application/json",
             data: JSON.stringify(payload),
             success: function () {
-                window.location.href = "/Admin/Dashboard#students";
+                window.location.href = "/Admin/Students";
             },
             error: function (xhr) {
                 showToast("Save Error", xhr.responseJSON?.message || "Unable to save student.", true);

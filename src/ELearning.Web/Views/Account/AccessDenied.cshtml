@@ -2,19 +2,18 @@
     ViewData["Title"] = "Access Denied";
 }
 
-<section class="auth-wrapper">
-    <div class="auth-card p-4 p-md-5 text-center">
-        <div class="mb-3">
-            <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill">403 Forbidden</span>
+<section class="min-h-[70vh] flex items-center justify-center px-4">
+    <div class="ui-card p-8 max-w-md w-full text-center">
+        <div class="mb-4">
+            <span class="ui-badge bg-rose-100 text-rose-700 px-3 py-1">403 Forbidden</span>
         </div>
-        <h1 class="h4 fw-bold mb-2">Access Denied</h1>
-        <p class="text-muted mb-4">
+        <h1 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Access Denied</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
             You do not have permission to view this page with your current role.
         </p>
-        <div class="d-flex justify-content-center gap-2">
-            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Home</a>
-            <a asp-controller="Account" asp-action="Login" class="btn btn-dark">Go to Dashboard</a>
+        <div class="flex justify-center gap-2">
+            <a asp-controller="Home" asp-action="Index" class="ui-btn ui-btn-outline">Home</a>
+            <a asp-controller="Account" asp-action="Login" class="ui-btn ui-btn-primary">Go to Dashboard</a>
         </div>
     </div>
 </section>
-

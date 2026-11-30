@@ -8,11 +8,11 @@ $(function () {
     const viewUserModalEl = document.getElementById("viewUserModal");
     const resetPasswordModalEl = document.getElementById("resetPasswordModal");
 
-    const createTeacherModal = createTeacherModalEl ? new bootstrap.Modal(createTeacherModalEl) : null;
-    const editTeacherModal = editTeacherModalEl ? new bootstrap.Modal(editTeacherModalEl) : null;
-    const editStudentModal = editStudentModalEl ? new bootstrap.Modal(editStudentModalEl) : null;
-    const viewUserModal = viewUserModalEl ? new bootstrap.Modal(viewUserModalEl) : null;
-    const resetPasswordModal = resetPasswordModalEl ? new bootstrap.Modal(resetPasswordModalEl) : null;
+    const createTeacherModal = createTeacherModalEl ? new UIModal(createTeacherModalEl) : null;
+    const editTeacherModal = editTeacherModalEl ? new UIModal(editTeacherModalEl) : null;
+    const editStudentModal = editStudentModalEl ? new UIModal(editStudentModalEl) : null;
+    const viewUserModal = viewUserModalEl ? new UIModal(viewUserModalEl) : null;
+    const resetPasswordModal = resetPasswordModalEl ? new UIModal(resetPasswordModalEl) : null;
 
     let toastTimer = null;
     function showToast(title, message, isError) {
@@ -38,9 +38,9 @@ $(function () {
 
     function showAlert(message, type) {
         const alertHtml = `
-            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            <div class="ui-alert ui-alert-${type === "danger" ? "danger" : "success"} mb-3" role="alert">
                 <span>${escapeHtml(message)}</span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="text-current opacity-60 hover:opacity-100 bg-transparent border-0 cursor-pointer" data-ui-dismiss="alert" aria-label="Close">&times;</button>
             </div>`;
         $("#adminAlertContainer").html(alertHtml);
         showToast(type === "danger" ? "Action Failed" : "Success", message, type === "danger");

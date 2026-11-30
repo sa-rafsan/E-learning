@@ -4,160 +4,155 @@
     ViewData["ActiveMenu"] = "Settings";
 }
 
-<div class="admin-shell">
+<div class="app-shell">
     @await Html.PartialAsync("_AdminSidebar")
 
-    <div class="admin-main">
+    <div class="app-main">
         @await Html.PartialAsync("_AdminTopbar")
 
-        <div class="p-3 p-md-4">
-            <div id="masterDataAlert" class="mb-3"></div>
-            <div class="row g-4 mb-4">
+        <div class="p-4 sm:p-6 space-y-4">
+            <div id="masterDataAlert"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Departments Card -->
-                <div class="col-lg-6">
-                    <div class="user-table-card p-3 p-md-4 h-100">
-                        <div class="mb-3">
-                            <h2 class="h5 fw-bold mb-0">Departments</h2>
-                            <p class="text-muted small mb-0">Create and edit departments; this list populates department dropdowns across the portal.</p>
+                <div class="ui-card p-5 flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Departments</h2>
+                        <p class="text-xs text-slate-500 mb-0">Create and edit departments; populates department dropdowns across the portal.</p>
+                    </div>
+                    <form id="createDepartmentForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <input type="hidden" id="editDeptId" />
+                        <div class="sm:col-span-6">
+                            <label for="deptNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department Name *</label>
+                            <input type="text" class="ui-input text-xs py-1.5" id="deptNameInput" placeholder="e.g. Computer Science" required />
                         </div>
-                        <form id="createDepartmentForm" class="row g-2 align-items-end mb-3 p-3 bg-light rounded border">
-                            <input type="hidden" id="editDeptId" />
-                            <div class="col-sm-6">
-                                <label for="deptNameInput" class="form-label small fw-semibold mb-1">Department Name *</label>
-                                <input type="text" class="form-control form-control-sm" id="deptNameInput" placeholder="e.g. Computer Science" required />
-                            </div>
-                            <div class="col-sm-3">
-                                <label for="deptCodeInput" class="form-label small fw-semibold mb-1">Code *</label>
-                                <input type="text" class="form-control form-control-sm" id="deptCodeInput" placeholder="e.g. CSE" required />
-                            </div>
-                            <div class="col-sm-3 d-flex gap-1">
-                                <button type="submit" class="btn btn-primary btn-sm w-100" id="deptSubmitBtn">+ Add</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="deptCancelEditBtn">Cancel</button>
-                            </div>
-                        </form>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Department Name</th>
-                                        <th>Code</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="departmentsTableBody"></tbody>
-                            </table>
+                        <div class="sm:col-span-3">
+                            <label for="deptCodeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Code *</label>
+                            <input type="text" class="ui-input text-xs py-1.5" id="deptCodeInput" placeholder="e.g. CSE" required />
                         </div>
+                        <div class="sm:col-span-3 flex gap-1">
+                            <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm w-full" id="deptSubmitBtn">+ Add</button>
+                            <button type="button" class="ui-btn ui-btn-outline ui-btn-sm d-none" id="deptCancelEditBtn">Cancel</button>
+                        </div>
+                    </form>
+                    <div class="overflow-x-auto">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th>Department Name</th>
+                                    <th>Code</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="departmentsTableBody"></tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- Batches Card -->
-                <div class="col-lg-6">
-                    <div class="user-table-card p-3 p-md-4 h-100">
-                        <div class="mb-3">
-                            <h2 class="h5 fw-bold mb-0">Batches</h2>
-                            <p class="text-muted small mb-0">Create and edit batches with sections.</p>
+                <div class="ui-card p-5 flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Batches</h2>
+                        <p class="text-xs text-slate-500 mb-0">Create and edit batches with sections.</p>
+                    </div>
+                    <form id="createMasterBatchForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <input type="hidden" id="editMasterBatchId" />
+                        <div class="sm:col-span-6">
+                            <label for="masterBatchNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Batch Name *</label>
+                            <input type="text" class="ui-input text-xs py-1.5" id="masterBatchNameInput" placeholder="e.g. Batch 70" required />
                         </div>
-                        <form id="createMasterBatchForm" class="row g-2 align-items-end mb-3 p-3 bg-light rounded border">
-                            <input type="hidden" id="editMasterBatchId" />
-                            <div class="col-sm-6">
-                                <label for="masterBatchNameInput" class="form-label small fw-semibold mb-1">Batch Name *</label>
-                                <input type="text" class="form-control form-control-sm" id="masterBatchNameInput" placeholder="e.g. Batch 70" required />
-                            </div>
-                            <div class="col-sm-3">
-                                <label for="masterBatchCodeInput" class="form-label small fw-semibold mb-1">Code *</label>
-                                <input type="text" class="form-control form-control-sm" id="masterBatchCodeInput" placeholder="e.g. B70" required />
-                            </div>
-                            <div class="col-sm-3 d-flex gap-1">
-                                <button type="submit" class="btn btn-primary btn-sm w-100" id="masterBatchSubmitBtn">+ Add</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="masterBatchCancelEditBtn">Cancel</button>
-                            </div>
-                            <div class="col-12 mt-2">
-                                <label class="form-label small fw-semibold mb-1">Sections</label>
-                                <div class="dropdown" id="masterBatchSectionsDropdown">
-                                    <button class="btn btn-sm btn-outline-secondary bg-white text-dark dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" type="button" id="masterBatchSectionsBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                                        <span id="masterBatchSectionsLabel" class="text-truncate">Select Sections...</span>
-                                    </button>
-                                    <div class="dropdown-menu w-100 p-2 shadow-sm" id="masterBatchSectionsMenu" style="max-height: 200px; overflow-y: auto;"></div>
-                                </div>
-                            </div>
-                        </form>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Batch Name</th>
-                                        <th>Code</th>
-                                        <th>Sections</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="masterBatchesTableBody"></tbody>
-                            </table>
+                        <div class="sm:col-span-3">
+                            <label for="masterBatchCodeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Code *</label>
+                            <input type="text" class="ui-input text-xs py-1.5" id="masterBatchCodeInput" placeholder="e.g. B70" required />
                         </div>
+                        <div class="sm:col-span-3 flex gap-1">
+                            <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm w-full" id="masterBatchSubmitBtn">+ Add</button>
+                            <button type="button" class="ui-btn ui-btn-outline ui-btn-sm d-none" id="masterBatchCancelEditBtn">Cancel</button>
+                        </div>
+                        <div class="sm:col-span-12 mt-1 relative">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sections</label>
+                            <div id="masterBatchSectionsDropdown" class="relative">
+                                <button type="button" id="masterBatchSectionsBtn" data-ui-dropdown="masterBatchSectionsMenu"
+                                        class="ui-input text-xs py-1.5 flex items-center justify-between text-left cursor-pointer">
+                                    <span id="masterBatchSectionsLabel" class="truncate">Select Sections...</span>
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                                </button>
+                                <div id="masterBatchSectionsMenu" data-ui-dropdown-menu
+                                     class="hidden absolute left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-40 max-h-48 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="overflow-x-auto">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th>Batch Name</th>
+                                    <th>Code</th>
+                                    <th>Sections</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterBatchesTableBody"></tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- Sections Card -->
-                <div class="col-lg-6">
-                    <div class="user-table-card p-3 p-md-4 h-100">
-                        <div class="mb-3">
-                            <h2 class="h5 fw-bold mb-0">Sections</h2>
-                            <p class="text-muted small mb-0">Create and edit sections (e.g. A, B, C, D); they appear in the Batch sections dropdown.</p>
+                <div class="ui-card p-5 flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Sections</h2>
+                        <p class="text-xs text-slate-500 mb-0">Create and edit sections (e.g. A, B, C, D).</p>
+                    </div>
+                    <form id="createSectionForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <input type="hidden" id="editSectionId" />
+                        <div class="sm:col-span-8">
+                            <label for="sectionNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Section Name *</label>
+                            <input type="text" class="ui-input text-xs py-1.5" id="sectionNameInput" placeholder="e.g. A" required />
                         </div>
-                        <form id="createSectionForm" class="row g-2 align-items-end mb-3 p-3 bg-light rounded border">
-                            <input type="hidden" id="editSectionId" />
-                            <div class="col-sm-8">
-                                <label for="sectionNameInput" class="form-label small fw-semibold mb-1">Section Name *</label>
-                                <input type="text" class="form-control form-control-sm" id="sectionNameInput" placeholder="e.g. A" required />
-                            </div>
-                            <div class="col-sm-4 d-flex gap-1">
-                                <button type="submit" class="btn btn-primary btn-sm w-100" id="sectionSubmitBtn">+ Add</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="sectionCancelEditBtn">Cancel</button>
-                            </div>
-                        </form>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Section Name</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="masterSectionsTableBody"></tbody>
-                            </table>
+                        <div class="sm:col-span-4 flex gap-1">
+                            <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm w-full" id="sectionSubmitBtn">+ Add</button>
+                            <button type="button" class="ui-btn ui-btn-outline ui-btn-sm d-none" id="sectionCancelEditBtn">Cancel</button>
                         </div>
+                    </form>
+                    <div class="overflow-x-auto">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th>Section Name</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterSectionsTableBody"></tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- Semesters Card -->
-                <div class="col-lg-6">
-                    <div class="user-table-card p-3 p-md-4 h-100">
-                        <div class="mb-3">
-                            <h2 class="h5 fw-bold mb-0">Semesters</h2>
-                            <p class="text-muted small mb-0">Manage semesters (default 1st–10th Semester seeded); populates student semester dropdowns.</p>
+                <div class="ui-card p-5 flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Semesters</h2>
+                        <p class="text-xs text-slate-500 mb-0">Manage semesters; populates student semester dropdowns.</p>
+                    </div>
+                    <form id="createSemesterForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <input type="hidden" id="editSemesterId" />
+                        <div class="sm:col-span-8">
+                            <label for="semesterNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Semester Name *</label>
+                            <input type="text" class="ui-input text-xs py-1.5" id="semesterNameInput" placeholder="e.g. 11th Semester" required />
                         </div>
-                        <form id="createSemesterForm" class="row g-2 align-items-end mb-3 p-3 bg-light rounded border">
-                            <input type="hidden" id="editSemesterId" />
-                            <div class="col-sm-8">
-                                <label for="semesterNameInput" class="form-label small fw-semibold mb-1">Semester Name *</label>
-                                <input type="text" class="form-control form-control-sm" id="semesterNameInput" placeholder="e.g. 11th Semester" required />
-                            </div>
-                            <div class="col-sm-4 d-flex gap-1">
-                                <button type="submit" class="btn btn-primary btn-sm w-100" id="semesterSubmitBtn">+ Add</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="semesterCancelEditBtn">Cancel</button>
-                            </div>
-                        </form>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Semester Name</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="masterSemestersTableBody"></tbody>
-                            </table>
+                        <div class="sm:col-span-4 flex gap-1">
+                            <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm w-full" id="semesterSubmitBtn">+ Add</button>
+                            <button type="button" class="ui-btn ui-btn-outline ui-btn-sm d-none" id="semesterCancelEditBtn">Cancel</button>
                         </div>
+                    </form>
+                    <div class="overflow-x-auto">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th>Semester Name</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterSemestersTableBody"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -168,4 +163,3 @@
 @section Scripts {
     <script src="~/js/admin-master-data.js" asp-append-version="true"></script>
 }
-

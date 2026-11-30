@@ -10,9 +10,9 @@
 
     function showMasterAlert(message, type) {
         $("#masterDataAlert").html(`
-            <div class="alert alert-${type} alert-dismissible fade show py-2 small" role="alert">
+            <div class="ui-alert ui-alert-${type === "danger" ? "danger" : "success"} mb-3">
                 <span>${escapeHtml(message)}</span>
-                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="text-current opacity-60 hover:opacity-100 bg-transparent border-0 cursor-pointer" data-ui-dismiss="alert" aria-label="Close">&times;</button>
             </div>`);
     }
 

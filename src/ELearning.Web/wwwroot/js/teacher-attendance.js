@@ -14,9 +14,9 @@ $(function () {
 
     function showAlert(message, type) {
         $("#attendanceAlertContainer").html(`
-            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            <div class="ui-alert ui-alert-${type === "danger" ? "danger" : type === "warning" ? "warning" : "success"} mb-3">
                 <span>${escapeHtml(message)}</span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="text-current opacity-60 hover:opacity-100 bg-transparent border-0 cursor-pointer" data-ui-dismiss="alert" aria-label="Close">&times;</button>
             </div>`);
     }
 
@@ -146,8 +146,10 @@ $(function () {
 
     $("[data-att-tab]").on("click", function () {
         const tab = $(this).data("att-tab");
-        $("[data-att-tab]").removeClass("active");
-        $(`[data-att-tab='${tab}']`).addClass("active");
+        $(".app-nav-link[data-att-tab]").removeClass("active");
+        $(`.app-nav-link[data-att-tab='${tab}']`).addClass("active");
+        $(".att-tab-btn").removeClass("ui-btn-primary active").addClass("ui-btn-outline");
+        $(`.att-tab-btn[data-att-tab='${tab}']`).removeClass("ui-btn-outline").addClass("ui-btn-primary active");
         $("#tabEnrolledStudents, #tabSubmissionsForum, #tabMarkAttendance, #tabSessionLogs").addClass("d-none");
 
         if (tab === "enrolled") {
@@ -252,17 +254,18 @@ $(function () {
                 $("#teacherAssignedCoursesRow").html('<div class="col-12 text-muted small">No courses assigned yet.</div>');
                 return;
             }
-            const html = courses.map(c => `
-                <div class="col-md-4">
-                    <div class="border rounded p-3 bg-light h-100 d-flex flex-column justify-content-between">
-                        <div>
-                            <span class="badge bg-primary-subtle text-primary mb-1">${escapeHtml(c.courseCode || "COURSE")}</span>
-                            <div class="fw-bold small">${escapeHtml(c.title)}</div>
-                            <div class="text-muted" style="font-size:0.75rem;">${c.durationWeeks || 12} Weeks &bull; ${(c.batches || []).length} Batches</div>
-                        </div>
-                        <a href="/Workspace/Course/${c.id}" class="btn btn-primary btn-sm mt-2">Open Course Workspace</a>
+            const html = courses.map(c => {
+                const bCount = (c.batches || []).length;
+                return `
+                <div class="ui-card p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="ui-badge bg-blue-50 text-blue-700 mb-1.5">${escapeHtml(c.courseCode || "COURSE")}</span>
+                        <div class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(c.title)}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${c.durationWeeks || 12} Weeks &bull; ${bCount} ${bCount === 1 ? "Batch" : "Batches"}</div>
                     </div>
-                </div>`).join("");
+                    <a href="/Workspace/Course/${c.id}" class="ui-btn ui-btn-primary ui-btn-sm w-full">Open Course Workspace</a>
+                </div>`;
+            }).join("");
             $("#teacherAssignedCoursesRow").html(html);
         });
     }

@@ -1,0 +1,134 @@
+@using System.Security.Claims
+@using ELearning.Domain.Enums
+@{
+    var fullName = User.Identity?.Name ?? "User";
+    var firstName = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? fullName;
+    var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? "Student";
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    if (string.IsNullOrEmpty(initials)) initials = "U";
+
+    var subtitle = ViewData["TopbarSubtitle"] as string
+        ?? (role == nameof(UserRole.Admin)
+            ? "Here's what's happening across your academic portal today."
+            : role == nameof(UserRole.Teacher)
+                ? "Here's what's happening across your courses and students today."
+                : "Here's what's happening across your learning journey today.");
+}
+
+<header class="sticky top-0 z-30 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3">
+    <!-- Left: Sidebar Toggle + Greeting -->
+    <div class="flex items-center gap-3 min-w-0">
+        <button type="button"
+                id="topbarSidebarToggle"
+                class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                title="Toggle menu"
+                aria-label="Toggle menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 dark:text-white truncate">
+                <span id="topbarGreetingPrefix">Good Day</span>, @firstName <span aria-hidden="true">&#x1F44B;</span>
+            </div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">@subtitle</div>
+        </div>
+    </div>
+
+    <!-- Center: Pill Search Bar -->
+    <div class="relative hidden lg:block flex-1 max-w-sm">
+        <div class="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full px-3.5 h-9 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:border-blue-500 transition">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 mr-2 flex-shrink-0"></i>
+            <input type="text"
+                   id="topbarMenuSearch"
+                   autocomplete="off"
+                   data-role="@role"
+                   class="w-full bg-transparent border-0 text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
+                   placeholder="Search menus..." />
+            <span class="ml-2 px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-[10px] font-semibold text-slate-500 dark:text-slate-300 flex-shrink-0">Ctrl K</span>
+        </div>
+        <div id="topbarSearchResults" class="hidden absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-1 max-h-72 overflow-y-auto z-50"></div>
+    </div>
+
+    <!-- Right: Action Icons + User Profile Dropdown -->
+    <div class="flex items-center gap-2 flex-shrink-0">
+        <!-- Dark / Light Mode Toggle -->
+        <button type="button"
+                id="themeToggleBtn"
+                class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-500 flex items-center justify-center transition"
+                title="Toggle Dark / Light Mode"
+                aria-label="Toggle Dark / Light Mode">
+            <i id="themeIconSun" data-lucide="sun" class="w-4 h-4"></i>
+            <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4 hidden"></i>
+        </button>
+
+        <!-- Quick Messenger Icon -->
+        <a href="/Messages"
+           class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center no-underline transition"
+           title="Messages">
+            <i data-lucide="message-square" class="w-4 h-4"></i>
+        </a>
+
+        @if (role == nameof(UserRole.Admin))
+        {
+            <a href="/Admin/Support"
+               class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-600 dark:text-blue-300 flex items-center justify-center no-underline transition"
+               title="Support Inbox">
+                <i data-lucide="life-buoy" class="w-4 h-4"></i>
+            </a>
+        }
+
+        <!-- Notification Bell -->
+        @await Html.PartialAsync("_NotificationBell")
+
+        <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
+
+        <!-- User Profile Dropdown -->
+        <div class="relative">
+            <button type="button"
+                    data-ui-dropdown="topbarProfileDropdown"
+                    class="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition bg-transparent border-0 cursor-pointer">
+                <div class="text-right hidden md:block leading-tight">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">@fullName</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">@role Portal</div>
+                </div>
+                <span class="w-9 h-9 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-600 text-slate-800 dark:text-white font-bold text-xs flex items-center justify-center border border-slate-200 dark:border-slate-700">@initials</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 hidden sm:block"></i>
+            </button>
+
+            <div id="topbarProfileDropdown"
+                 data-ui-dropdown-menu
+                 class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-1.5 z-50">
+                <div class="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white truncate">@fullName</div>
+                    <div class="text-[11px] text-slate-500 truncate">@email</div>
+                </div>
+                <a class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 no-underline" href="/Account/Profile">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>My Profile &amp; Password</span>
+                </a>
+                <a class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 no-underline" href="/Messages">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Messenger</span>
+                </a>
+                <a class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 no-underline" href="/Notifications">
+                    <i data-lucide="bell" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Notifications</span>
+                </a>
+                @if (role == nameof(UserRole.Admin))
+                {
+                    <a class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 no-underline" href="/Admin/Support">
+                        <i data-lucide="life-buoy" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Support Inbox</span>
+                    </a>
+                }
+                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 bg-transparent border-0 text-left cursor-pointer">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>

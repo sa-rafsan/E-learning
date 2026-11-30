@@ -1,7 +1,7 @@
 $(function () {
     let coursesCache = [];
     const lessonsModalEl = document.getElementById("courseLessonsModal");
-    const lessonsModal = lessonsModalEl ? new bootstrap.Modal(lessonsModalEl) : null;
+    const lessonsModal = lessonsModalEl ? new UIModal(lessonsModalEl) : null;
 
     const gaugeThemes = [
         { card: "gauge-theme-blue", stroke: "#2563eb", text: "#1d4ed8" },
@@ -227,8 +227,12 @@ $(function () {
             }
 
             $(document).on("click", ".att-view-btn", function () {
-                $(".att-view-btn").removeClass("active");
-                $(this).addClass("active");
+                $(".att-view-btn")
+                    .removeClass("active bg-blue-600 text-white")
+                    .addClass("bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300");
+                $(this)
+                    .removeClass("bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300")
+                    .addClass("active bg-blue-600 text-white");
                 const view = $(this).data("view");
                 if (view === "yearly") {
                     $("#attendanceGridView").addClass("d-none");
@@ -240,8 +244,12 @@ $(function () {
             });
 
             $(document).on("click", ".att-filter-btn", function () {
-                $(".att-filter-btn").removeClass("btn-dark").addClass("btn-outline-secondary");
-                $(this).removeClass("btn-outline-secondary").addClass("btn-dark");
+                $(".att-filter-btn")
+                    .removeClass("bg-slate-900 text-white")
+                    .addClass("bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300");
+                $(this)
+                    .removeClass("bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300")
+                    .addClass("bg-slate-900 text-white");
                 activeAttFilter = $(this).data("status") || "";
                 refreshAttendanceViews();
             });
