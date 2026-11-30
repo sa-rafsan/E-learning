@@ -1,0 +1,273 @@
+@using System.Security.Claims
+@using ELearning.Domain.Enums
+@{
+    ViewData["Title"] = "Messages";
+    ViewData["HideChrome"] = true;
+    ViewData["ActiveMenu"] = "Messages";
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0";
+    var userName = User.Identity?.Name ?? "User";
+    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "Student";
+    var initialConvId = ViewData["InitialConversationId"]?.ToString() ?? "";
+}
+
+<div class="app-shell h-screen overflow-hidden">
+    @await Html.PartialAsync("_RoleSidebar")
+
+    <div class="app-main h-screen overflow-hidden flex flex-col">
+        @await Html.PartialAsync("_DashboardTopbar")
+
+        <div id="messengerApp"
+             data-user-id="@userId"
+             data-user-name="@userName"
+             data-user-role="@userRole"
+             data-initial-conv="@initialConvId"
+             class="flex-1 min-h-0 w-full bg-gradient-to-br from-slate-100 via-indigo-50/60 to-blue-100/60 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
+
+            <!-- Quick Messenger Toolbar -->
+            <div class="h-12 bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 px-4 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">Messenger</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    @if (userRole != nameof(UserRole.Admin))
+                    {
+                        <button type="button" id="quickSupportBtn"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition cursor-pointer">
+                            <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i>
+                            <span>@@support</span>
+                        </button>
+                    }
+                    @if (userRole == nameof(UserRole.Teacher))
+                    {
+                        <button type="button" id="openCourseGroupModalBtn"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition cursor-pointer">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Course Chat</span>
+                        </button>
+                        <button type="button" id="openBatchGroupModalBtn"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
+                            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Batch Chat</span>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- 3-Column Messenger Body -->
+            <div class="flex-1 flex min-h-0 overflow-hidden p-2 sm:p-3 gap-3">
+
+                <!-- Left Sidebar: Conversations & Contacts -->
+                <aside id="leftSidebar"
+                       class="w-full md:w-72 lg:w-80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-lg flex flex-col flex-shrink-0 overflow-hidden">
+                    <div class="p-4 pb-3 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-0">Messages</h2>
+                            <button type="button" data-tab="contacts" class="msg-tab-btn p-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition border-0 cursor-pointer" title="New Conversation">
+                                <i data-lucide="square-pen" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text"
+                                   id="convSearchInput"
+                                   placeholder="Search or type @@support..."
+                                   class="w-full pl-10 pr-3 py-2 text-xs rounded-full bg-slate-100 dark:bg-slate-800 border border-transparent focus:bg-white dark:focus:bg-slate-700 focus:border-blue-400 focus:outline-none transition" />
+                        </div>
+
+                        <!-- Segmented Everyone / Unread Pill -->
+                        <div class="grid grid-cols-2 p-1 rounded-full bg-slate-100 dark:bg-slate-800 gap-1">
+                            <button type="button" data-tab="all" class="msg-tab-btn py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition border-0 cursor-pointer">Everyone</button>
+                            <button type="button" data-tab="unread" class="msg-tab-btn py-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition border-0 bg-transparent cursor-pointer">Unread</button>
+                        </div>
+
+                        <div class="flex items-center gap-1 overflow-x-auto pb-0.5" id="convFilterTabs">
+                            <button type="button" data-tab="contacts" class="msg-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 whitespace-nowrap border-0 cursor-pointer">
+                                @(userRole == nameof(UserRole.Student) ? "Teachers" : "Contacts")
+                            </button>
+                            <button type="button" data-tab="groups" class="msg-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 whitespace-nowrap border-0 cursor-pointer">Groups</button>
+                            <button type="button" data-tab="support" class="msg-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 whitespace-nowrap border-0 cursor-pointer">Support</button>
+                        </div>
+                    </div>
+
+                    <div id="conversationListContainer" class="flex-1 overflow-y-auto px-2 pb-2 space-y-1">
+                        <div class="p-6 text-center text-xs text-slate-400">Loading conversations...</div>
+                    </div>
+                </aside>
+
+                <!-- Middle: Active Chat Window -->
+                <main id="chatMainArea" class="hidden md:flex flex-1 flex-col bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-lg min-w-0 overflow-hidden">
+                    <!-- Empty State -->
+                    <div id="chatEmptyState" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3 shadow-sm">
+                            <i data-lucide="messages-square" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-base font-bold text-slate-800 dark:text-white mb-1">Select a conversation</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
+                            Choose a teacher, student, course group, or type <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200">@@support</code> to start chatting in real time.
+                        </p>
+                    </div>
+
+                    <!-- Active Chat -->
+                    <div id="activeChatWrapper" class="hidden flex-1 flex flex-col min-h-0 min-w-0 w-full">
+                        <!-- Chat Header -->
+                        <div class="h-16 bg-white/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-4 flex items-center justify-between flex-shrink-0">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <button type="button" id="mobileBackBtn" class="md:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border-0 bg-transparent cursor-pointer">
+                                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                                </button>
+                                <div class="relative flex-shrink-0" id="activeChatAvatar"></div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <h3 id="activeChatTitle" class="text-sm font-bold text-slate-900 dark:text-white truncate mb-0"></h3>
+                                        <span id="activeChatBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold"></span>
+                                    </div>
+                                    <div id="activeChatSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="toggleMsgSearchBtn" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition border-0 bg-transparent cursor-pointer" title="Search in conversation">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" id="toggleRightInfoBtn" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition border-0 bg-transparent cursor-pointer" title="Conversation details">
+                                    <i data-lucide="panel-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- In-conversation search bar -->
+                        <div id="inConvSearchBar" class="hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2 flex items-center gap-2">
+                            <input type="text" id="inConvSearchInput" placeholder="Search messages in this chat..."
+                                   class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-900 focus:outline-none" />
+                            <button type="button" id="clearInConvSearchBtn" class="px-2.5 py-1.5 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 border-0 cursor-pointer">Clear</button>
+                        </div>
+
+                        <!-- Messages Container -->
+                        <div id="messagesScrollArea" class="flex-1 overflow-y-auto p-4 space-y-3">
+                            <div id="loadOlderWrap" class="hidden text-center pb-2">
+                                <button type="button" id="loadOlderBtn" class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 shadow-sm cursor-pointer">
+                                    Load older messages
+                                </button>
+                            </div>
+                            <div id="messagesList" class="space-y-2.5"></div>
+                        </div>
+
+                        <!-- Typing Indicator -->
+                        <div id="typingIndicatorBar" class="hidden px-4 py-1 text-xs text-slate-500 dark:text-slate-400 italic"></div>
+
+                        <!-- Pending Attachments Preview -->
+                        <div id="pendingAttachmentsBar" class="hidden px-4 py-2 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2"></div>
+
+                        <!-- Read-only announcement notice -->
+                        <div id="repliesDisabledNotice" class="hidden px-4 py-2.5 bg-amber-50 dark:bg-amber-950/60 border-t border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 text-center font-medium">
+                            This is a read-only announcement channel. Replies are disabled.
+                        </div>
+
+                        <!-- Composer Bar -->
+                        <form id="messageComposerForm" class="bg-white/90 dark:bg-slate-900/90 border-t border-slate-200/70 dark:border-slate-800 p-3 flex items-center gap-2 flex-shrink-0 relative">
+                            <input type="file" id="messageFileInput" class="hidden" />
+                            <button type="button" id="attachFileBtn" class="w-9 h-9 rounded-full bg-[#0084FF] hover:bg-blue-600 text-white flex items-center justify-center shadow-sm transition flex-shrink-0 border-0 cursor-pointer" title="Attach file or image">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" id="emojiPickerBtn" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-amber-500 transition flex-shrink-0 border-0 bg-transparent cursor-pointer" title="Insert emoji">
+                                <i data-lucide="smile" class="w-5 h-5"></i>
+                            </button>
+
+                            <!-- Emoji Popover -->
+                            <div id="emojiPopover" class="hidden absolute bottom-16 left-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2.5 grid grid-cols-6 gap-1.5 z-30">
+                                @foreach (var emoji in new[] { "👍", "❤️", "😂", "🎉", "👏", "🙏", "😊", "🔥", "✅", "📚", "💡", "❓" })
+                                {
+                                    <button type="button" class="js-emoji-pick w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-base flex items-center justify-center border-0 bg-transparent cursor-pointer">@emoji</button>
+                                }
+                            </div>
+
+                            <input type="text"
+                                   id="messageTextInput"
+                                   autocomplete="off"
+                                   placeholder="Type a message..."
+                                   class="flex-1 min-w-0 px-4 py-2.5 text-xs sm:text-sm rounded-full bg-slate-100 dark:bg-slate-800 border border-transparent focus:bg-white dark:focus:bg-slate-700 focus:border-blue-400 focus:outline-none transition" />
+
+                            <button type="submit"
+                                    id="sendMessageBtn"
+                                    class="px-4 py-2.5 rounded-full bg-[#0084FF] hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition flex-shrink-0 border-0 cursor-pointer">
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Send</span>
+                            </button>
+                        </form>
+                    </div>
+                </main>
+
+                <!-- Right Sidebar: Profile, Context & Shared Attachments -->
+                <aside id="rightInfoSidebar" class="hidden xl:flex w-72 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-lg flex-col flex-shrink-0 overflow-y-auto">
+                    <div id="rightInfoEmpty" class="p-6 text-center text-xs text-slate-400 my-auto">
+                        Conversation details and shared files will appear here.
+                    </div>
+                    <div id="rightInfoContent" class="hidden p-4 space-y-5">
+                        <div class="text-center pt-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                            <div id="rightInfoAvatar" class="mx-auto mb-2.5 flex justify-center"></div>
+                            <h4 id="rightInfoName" class="text-sm font-bold text-slate-900 dark:text-white mb-0.5"></h4>
+                            <div id="rightInfoRole" class="text-xs text-slate-500 dark:text-slate-400 mb-1.5"></div>
+                            <span id="rightInfoStatusPill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium"></span>
+                        </div>
+
+                        <div id="rightCoursesBlock" class="hidden space-y-1.5">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Courses</div>
+                            <ul id="rightCoursesList" class="space-y-1 text-xs text-slate-700 dark:text-slate-300 pl-0 list-none mb-0"></ul>
+                        </div>
+
+                        <div id="rightBatchesBlock" class="hidden space-y-1.5">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Batches</div>
+                            <ul id="rightBatchesList" class="space-y-1 text-xs text-slate-700 dark:text-slate-300 pl-0 list-none mb-0"></ul>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Shared Media &amp; Files</div>
+                            <div id="rightSharedFiles" class="space-y-1.5 text-xs text-slate-500">No shared files yet.</div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher Group Conversation Modal (Course / Batch) -->
+<div class="ui-modal-backdrop" id="groupChatModal" tabindex="-1" aria-hidden="true">
+    <div class="ui-modal-panel">
+        <form id="groupChatForm" class="flex flex-col max-h-[90vh]">
+            <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h5 class="text-base font-bold mb-0" id="groupChatModalTitle">Start Group Conversation</h5>
+                <button type="button" class="text-slate-400 hover:text-slate-700 text-xl bg-transparent border-0 cursor-pointer" data-ui-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 overflow-y-auto">
+                <input type="hidden" id="groupChatKind" />
+                <div>
+                    <label for="groupTargetSelect" class="block text-xs font-semibold mb-1" id="groupTargetLabel">Select Target</label>
+                    <select id="groupTargetSelect" class="ui-select" required></select>
+                    <div class="text-xs text-slate-500 mt-1" id="groupRecipientCountText"></div>
+                </div>
+                <div>
+                    <label for="groupChatTitleInput" class="block text-xs font-semibold mb-1">Conversation Title (Optional)</label>
+                    <input type="text" id="groupChatTitleInput" class="ui-input" placeholder="e.g. Week 5 Discussion" />
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                    <input class="rounded border-slate-300 text-blue-600" type="checkbox" id="groupAllowReplies" checked />
+                    <span>Allow students to reply (Group Discussion)</span>
+                </label>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+                <button type="button" class="ui-btn ui-btn-outline ui-btn-sm" data-ui-dismiss="modal">Cancel</button>
+                <button type="submit" class="ui-btn ui-btn-primary ui-btn-sm">Open Group Chat</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/messenger.js" asp-append-version="true"></script>
+}

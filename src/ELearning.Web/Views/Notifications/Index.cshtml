@@ -1,0 +1,121 @@
+@using System.Security.Claims
+@using ELearning.Domain.Enums
+@{
+    ViewData["Title"] = "Notifications";
+    ViewData["HideChrome"] = true;
+    ViewData["ActiveMenu"] = "Notifications";
+    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "Student";
+    var canSend = userRole == nameof(UserRole.Admin) || userRole == nameof(UserRole.Teacher);
+    var dashboardUrl = userRole == nameof(UserRole.Admin)
+        ? "/Admin/Dashboard"
+        : userRole == nameof(UserRole.Teacher)
+            ? "/Teacher/Dashboard"
+            : "/Student/Dashboard";
+}
+
+<div class="app-shell">
+    @await Html.PartialAsync("_RoleSidebar")
+
+    <div class="app-main bg-slate-50 dark:bg-slate-950">
+        @await Html.PartialAsync("_DashboardTopbar")
+
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a href="@dashboardUrl" class="ui-btn ui-btn-outline ui-btn-sm">&larr; Dashboard</a>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 dark:text-white mb-0">Notification Center</h1>
+                    <p class="text-xs text-slate-500 mb-0">Real-time announcements, course alerts, and message notifications</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/Messages" class="ui-btn ui-btn-outline ui-btn-sm">Open Messenger</a>
+                <button type="button" id="notifMarkAllReadBtn" class="ui-btn ui-btn-primary ui-btn-sm">Mark All as Read</button>
+            </div>
+        </div>
+
+        <div id="notifPageAlert"></div>
+
+        <div class="grid grid-cols-1 @(canSend ? "lg:grid-cols-12" : "") gap-6">
+            @if (canSend)
+            {
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="ui-card p-5">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Send Notification</h2>
+                        <p class="text-xs text-slate-500 mb-4">
+                            @(userRole == nameof(UserRole.Admin)
+                                ? "Broadcast to all students, all teachers, specific courses, batches, or individual users."
+                                : "Send announcements to your assigned courses, batches, or students.")
+                        </p>
+
+                        <form id="sendNotificationForm" data-role="@userRole" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Audience</label>
+                                <select id="notifTargetType" class="ui-select text-xs">
+                                    @if (userRole == nameof(UserRole.Admin))
+                                    {
+                                        <option value="1">All Students</option>
+                                        <option value="2">All Teachers</option>
+                                    }
+                                    <option value="3">Specific Course</option>
+                                    <option value="4">Specific Batch</option>
+                                    <option value="5">Individual User</option>
+                                </select>
+                            </div>
+
+                            <div class="@(userRole == nameof(UserRole.Admin) ? "d-none" : "")" id="notifTargetItemWrap">
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" id="notifTargetItemLabel">Select Course</label>
+                                <select id="notifTargetId" class="ui-select text-xs">
+                                    <option value="">Loading...</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Type</label>
+                                <select id="notifType" class="ui-select text-xs">
+                                    <option value="1">General</option>
+                                    <option value="2">Announcement</option>
+                                    <option value="5">Quiz / Assignment Announcement</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Title</label>
+                                <input type="text" id="notifTitleInput" class="ui-input text-xs" required placeholder="e.g. Midterm Schedule Update" />
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Message</label>
+                                <textarea id="notifMessageInput" class="ui-textarea text-xs" rows="3" required placeholder="Write your notification message..."></textarea>
+                            </div>
+
+                            <button type="submit" class="ui-btn ui-btn-primary w-full">Send Notification</button>
+                        </form>
+                    </div>
+
+                    <div class="ui-card p-5">
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Sent Notification History</h3>
+                        <div id="sentNotificationsList" class="text-xs text-slate-500 divide-y divide-slate-100 dark:divide-slate-800">Loading...</div>
+                    </div>
+                </div>
+            }
+
+            <div class="@(canSend ? "lg:col-span-7" : "")">
+                <div class="ui-card p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-0">My Notifications</h2>
+                        <span class="ui-badge bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300" id="notifPageUnreadBadge">0 unread</span>
+                    </div>
+                    <div id="myNotificationsList" class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div class="py-8 text-center text-xs text-slate-400">Loading notifications...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+@section Scripts {
+    <script src="~/js/notifications-page.js" asp-append-version="true"></script>
+}
