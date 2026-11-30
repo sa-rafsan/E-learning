@@ -1,26 +1,31 @@
 # E-Learning Platform
 
-An ASP.NET Core MVC & Web API E-Learning Platform built with Clean Architecture, Entity Framework Core, ASP.NET Core Identity, JWT Authentication, Repository Pattern, Bootstrap 5, and jQuery.
+A full-featured ASP.NET Core MVC & Web API e-learning management system built with Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Web`), Entity Framework Core, SignalR, and Tailwind CSS.
 
-## Secure Configuration (Admin & JWT)
+## Features
 
-Do **not** commit production passwords or JWT signing keys to GitHub. `appsettings.json` intentionally leaves `AdminSettings` and `JwtSettings:SecretKey` empty; `appsettings.Development.json` contains placeholder development values only.
+- **Role-Based Access Control**: Admin, Teacher, and Student portals with dedicated dashboards.
+- **Course & Batch Management**: Create and manage courses, batches, enrollments, and course workspaces.
+- **Class Schedules**: Schedule classes by day/time, assign teachers, rooms, sections, and enrolled students.
+- **Real-Time Messaging & Support**: 1-on-1 / group messaging and support conversations powered by SignalR (`MessagingHub`), with file attachments and read receipts.
+- **Notifications**: Real-time bell notifications and notification center for announcements, support replies, and course/batch updates.
+- **Attendance Tracking**: Teacher attendance marking and student attendance views.
 
-Configure production or local secrets using **environment variables** or **.NET User Secrets**:
+## Project Structure
 
-### Environment Variables
-```bash
-AdminSettings__FullName="Platform Administrator"
-AdminSettings__Email="admin@yourdomain.com"
-AdminSettings__Password="StrongAdminPassword123!"
-JwtSettings__SecretKey="YourMinimum32CharacterProductionSecretKey!"
-```
+- `src/ELearning.Domain` — Entities and enums
+- `src/ELearning.Application` — DTOs, service interfaces, repository interfaces, and business logic
+- `src/ELearning.Infrastructure` — EF Core `ApplicationDbContext`, migrations, and repositories
+- `src/ELearning.Web` — MVC controllers, API controllers, SignalR hubs, Razor views, and frontend assets
 
-### .NET User Secrets (Development)
-```bash
-dotnet user-secrets set "AdminSettings:Email" "admin@yourdomain.com" --project src/ELearning.Web
-dotnet user-secrets set "AdminSettings:Password" "StrongAdminPassword123!" --project src/ELearning.Web
-dotnet user-secrets set "JwtSettings:SecretKey" "YourMinimum32CharacterSecretKey!" --project src/ELearning.Web
-```
+## Getting Started
 
-On startup, `AdminDataSeeder` validates `AdminSettings`, seeds the `Admin`, `Teacher`, and `Student` roles, and creates (or synchronizes) the single fixed Admin account without creating duplicates.
+1. Update the database connection string in `src/ELearning.Web/appsettings.json` if needed.
+2. Apply EF Core migrations:
+   ```bash
+   dotnet ef database update --project src/ELearning.Infrastructure --startup-project src/ELearning.Web
+   ```
+3. Run the application:
+   ```bash
+   dotnet run --project src/ELearning.Web
+   ```
