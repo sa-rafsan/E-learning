@@ -94,6 +94,13 @@ public sealed class AdminCoursesController(IAdminCourseService courseService) : 
         return ToActionResult(result);
     }
 
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteCourse(int id, CancellationToken cancellationToken)
+    {
+        var result = await courseService.DeleteCourseAsync(id, cancellationToken);
+        return ToActionResult(result);
+    }
+
     private IActionResult ToActionResult<T>(ServiceResult<T> result)
     {
         if (result.Succeeded)

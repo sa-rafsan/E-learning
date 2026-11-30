@@ -8,6 +8,8 @@ using ELearning.Infrastructure.Data;
 using ELearning.Infrastructure.Identity;
 using ELearning.Infrastructure.Repositories;
 using ELearning.Infrastructure.Security;
+using ELearning.Web.Hubs;
+using ELearning.Web.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -73,7 +75,13 @@ builder.Services
         {
             OnMessageReceived = context =>
             {
-                if (string.IsNullOrEmpty(context.Token) &&
+                var accessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    context.HttpContext.Request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Token = accessToken;
+                }
+                else if (string.IsNullOrEmpty(context.Token) &&
                     context.Request.Cookies.TryGetValue("ELearning.AccessToken", out var cookieToken))
                 {
                     context.Token = cookieToken;
@@ -119,6 +127,13 @@ builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IAdminCourseRepository, AdminCourseRepository>();
 builder.Services.AddScoped<IAdminCourseService, AdminCourseService>();
+builder.Services.AddScoped<IMessagingRepository, MessagingRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<IMessagingService, MessagingService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddSingleton<IUserPresenceService, UserPresenceService>();
+builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -129,10 +144,12 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
+app.MapHub<MessagingHub>("/hubs/messaging");
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Account}/{action=Login}/{id?}")

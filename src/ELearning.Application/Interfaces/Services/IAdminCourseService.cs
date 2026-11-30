@@ -31,6 +31,10 @@ public interface IAdminCourseService
         AssignCourseStudentsDto dto,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<object>> DeleteCourseAsync(
+        int courseId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Teacher>> GetTeacherOptionsAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Student>> GetStudentOptionsAsync(CancellationToken cancellationToken = default);

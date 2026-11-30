@@ -25,6 +25,12 @@ public interface IAdminCourseRepository
 
     Task AddCourseAsync(Course course, CancellationToken cancellationToken = default);
 
+    Task<Course?> GetCourseByIdForDeleteAsync(int courseId, CancellationToken cancellationToken = default);
+
+    Task<string?> GetCourseDependencyReasonAsync(int courseId, CancellationToken cancellationToken = default);
+
+    void RemoveCourse(Course course);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

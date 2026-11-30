@@ -88,6 +88,44 @@ public sealed class AdminCourseRepository(ApplicationDbContext dbContext) : IAdm
         await dbContext.Courses.AddAsync(course, cancellationToken);
     }
 
+    public Task<Course?> GetCourseByIdForDeleteAsync(int courseId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Courses
+            .SingleOrDefaultAsync(c => c.Id == courseId, cancellationToken);
+    }
+
+    public async Task<string?> GetCourseDependencyReasonAsync(int courseId, CancellationToken cancellationToken = default)
+    {
+        var reasons = new List<string>();
+
+        if (await dbContext.CourseEnrollments.AnyAsync(e => e.CourseId == courseId, cancellationToken))
+            reasons.Add("enrolled students");
+
+        if (await dbContext.CourseBatches.AnyAsync(b => b.CourseId == courseId, cancellationToken))
+            reasons.Add("batches");
+
+        if (await dbContext.AttendanceSessions.AnyAsync(s => s.CourseId == courseId, cancellationToken))
+            reasons.Add("attendance sessions");
+
+        if (await dbContext.Lessons.AnyAsync(l => l.CourseId == courseId, cancellationToken))
+            reasons.Add("lessons");
+
+        var hasWeekContent =
+            await dbContext.WeekTopics.AnyAsync(t => t.Week != null && t.Week.CourseId == courseId, cancellationToken) ||
+            await dbContext.WeekMaterials.AnyAsync(m => m.Week != null && m.Week.CourseId == courseId, cancellationToken) ||
+            await dbContext.WeekActivities.AnyAsync(a => a.Week != null && a.Week.CourseId == courseId, cancellationToken);
+
+        if (hasWeekContent)
+            reasons.Add("weekly topics/materials/activities");
+
+        return reasons.Count > 0 ? string.Join(", ", reasons) : null;
+    }
+
+    public void RemoveCourse(Course course)
+    {
+        dbContext.Courses.Remove(course);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return dbContext.SaveChangesAsync(cancellationToken);

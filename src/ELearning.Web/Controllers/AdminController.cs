@@ -57,4 +57,11 @@ public sealed class AdminController : Controller
         ViewData["CourseId"] = id;
         return View();
     }
+
+    [HttpGet]
+    public IActionResult Support(int? conversationId = null)
+    {
+        ViewData["InitialConversationId"] = conversationId;
+        return View();
+    }
 }

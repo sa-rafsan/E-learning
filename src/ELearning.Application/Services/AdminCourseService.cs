@@ -254,6 +254,30 @@ public sealed class AdminCourseService(
         return ServiceResult<AdminCourseDto>.Ok(MapToDto(course));
     }
 
+    public async Task<ServiceResult<object>> DeleteCourseAsync(
+        int courseId,
+        CancellationToken cancellationToken = default)
+    {
+        var course = await courseRepository.GetCourseByIdForDeleteAsync(courseId, cancellationToken);
+        if (course is null)
+        {
+            return ServiceResult<object>.Fail("Course not found.", 404);
+        }
+
+        var dependencyReason = await courseRepository.GetCourseDependencyReasonAsync(courseId, cancellationToken);
+        if (!string.IsNullOrEmpty(dependencyReason))
+        {
+            return ServiceResult<object>.Fail(
+                $"Cannot delete course '{course.Title}' because it has existing dependencies: {dependencyReason}.",
+                400);
+        }
+
+        courseRepository.RemoveCourse(course);
+        await courseRepository.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<object>.Ok(new { message = $"Course '{course.Title}' deleted successfully." });
+    }
+
     public Task<IReadOnlyList<Teacher>> GetTeacherOptionsAsync(CancellationToken cancellationToken = default)
     {
         return courseRepository.GetAllTeachersAsync(cancellationToken);

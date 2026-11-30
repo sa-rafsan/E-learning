@@ -522,6 +522,11 @@ public sealed class CourseWorkspaceController(
             });
         }
 
+        if (activity.Questions.Count > 0)
+        {
+            activity.MaxMarks = activity.Questions.Sum(q => q.Marks);
+        }
+
         await dbContext.WeekActivities.AddAsync(activity, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         return StatusCode(201, new { activity.Id, activity.Title, type = activity.Type.ToString() });
@@ -532,6 +537,7 @@ public sealed class CourseWorkspaceController(
     {
         var activity = await dbContext.WeekActivities
             .AsNoTracking()
+            .Include(a => a.Week)
             .Include(a => a.Questions)
             .Include(a => a.ForumPosts)
             .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken);
@@ -547,6 +553,10 @@ public sealed class CourseWorkspaceController(
         }
 
         object? mySubmission = null;
+        decimal? attendancePercentage = null;
+        var isBlockedByAttendance = false;
+        string? blockReason = null;
+
         if (isStudent)
         {
             var userId = GetCurrentUserId();
@@ -572,6 +582,17 @@ public sealed class CourseWorkspaceController(
                         sub.SubmittedAtUtc
                     };
                 }
+
+                if (activity.Type == ActivityType.Examination && activity.Week is not null)
+                {
+                    var (hasSessions, pct) = await GetStudentCourseAttendanceAsync(student.Id, activity.Week.CourseId, cancellationToken);
+                    attendancePercentage = pct;
+                    if (hasSessions && pct < 70.0m)
+                    {
+                        isBlockedByAttendance = true;
+                        blockReason = $"Exam locked: your attendance in this course is {pct:0.#}%, which is below the required 70% minimum.";
+                    }
+                }
             }
         }
 
@@ -592,6 +613,9 @@ public sealed class CourseWorkspaceController(
             activity.AllowLateSubmission,
             status = activity.Status.ToString(),
             isExpired = now > (activity.SubmissionDeadlineUtc ?? activity.EndAtUtc),
+            attendancePercentage,
+            isBlockedByAttendance,
+            blockReason,
             questions = activity.Questions.OrderBy(q => q.Order).Select(q => new
             {
                 q.Id,
@@ -633,9 +657,22 @@ public sealed class CourseWorkspaceController(
         if (student is null) return NotFound(new { message = "Student profile not found." });
 
         var activity = await dbContext.WeekActivities
+            .Include(a => a.Week)
             .Include(a => a.Questions)
             .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken);
         if (activity is null) return NotFound();
+
+        if (activity.Type == ActivityType.Examination && activity.Week is not null)
+        {
+            var (hasSessions, pct) = await GetStudentCourseAttendanceAsync(student.Id, activity.Week.CourseId, cancellationToken);
+            if (hasSessions && pct < 70.0m)
+            {
+                return StatusCode(403, new
+                {
+                    message = $"You cannot take this exam because your attendance is {pct:0.#}% (minimum 70% required)."
+                });
+            }
+        }
 
         var now = DateTime.UtcNow;
         if (now < activity.StartAtUtc)
@@ -660,9 +697,7 @@ public sealed class CourseWorkspaceController(
         {
             foreach (var q in activity.Questions.Where(q => q.Type != QuestionType.ShortAnswer))
             {
-                if (dto.Answers.TryGetValue(q.Id, out var chosen) &&
-                    !string.IsNullOrWhiteSpace(q.CorrectOption) &&
-                    string.Equals(chosen.Trim(), q.CorrectOption.Trim(), StringComparison.OrdinalIgnoreCase))
+                if (dto.Answers.TryGetValue(q.Id, out var chosen) && IsObjectiveAnswerCorrect(q, chosen))
                 {
                     autoMarks += q.Marks;
                 }
@@ -823,6 +858,57 @@ public sealed class CourseWorkspaceController(
         }
 
         return Ok(new { filePath = $"/uploads/materials/{fileName}" });
+    }
+
+    private async Task<(bool HasSessions, decimal Percentage)> GetStudentCourseAttendanceAsync(
+        int studentId,
+        int courseId,
+        CancellationToken cancellationToken)
+    {
+        var records = await dbContext.AttendanceRecords
+            .AsNoTracking()
+            .Where(r => r.StudentId == studentId && r.Session != null && r.Session.CourseId == courseId)
+            .Select(r => r.Status)
+            .ToListAsync(cancellationToken);
+
+        if (records.Count == 0)
+        {
+            return (false, 100m);
+        }
+
+        var attended = records.Count(s => s == AttendanceStatus.Present || s == AttendanceStatus.Late || s == AttendanceStatus.Excused);
+        var pct = Math.Round(attended * 100m / records.Count, 1);
+        return (true, pct);
+    }
+
+    private static bool IsObjectiveAnswerCorrect(ActivityQuestion q, string? chosen)
+    {
+        if (string.IsNullOrWhiteSpace(chosen) || string.IsNullOrWhiteSpace(q.CorrectOption))
+        {
+            return false;
+        }
+
+        var c = chosen.Trim();
+        var expected = q.CorrectOption.Trim();
+
+        if (string.Equals(c, expected, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        string? ResolveOptionText(string key) => key.ToUpperInvariant() switch
+        {
+            "A" or "OPTION A" => q.OptionA?.Trim(),
+            "B" or "OPTION B" => q.OptionB?.Trim(),
+            "C" or "OPTION C" => q.OptionC?.Trim(),
+            "D" or "OPTION D" => q.OptionD?.Trim(),
+            _ => key
+        };
+
+        var resolvedChosen = ResolveOptionText(c);
+        var resolvedExpected = ResolveOptionText(expected);
+        return !string.IsNullOrWhiteSpace(resolvedExpected)
+               && string.Equals(resolvedChosen, resolvedExpected, StringComparison.OrdinalIgnoreCase);
     }
 
     private int? GetCurrentUserId()

@@ -13,7 +13,6 @@ namespace ELearning.Web.Controllers.Api;
 [Route("api/auth")]
 public sealed class AuthController(
     IAuthService authService,
-    IWebHostEnvironment environment,
     IOptions<AdminSettings> adminOptions) : ControllerBase
 {
     private const string AccessTokenCookieName = "ELearning.AccessToken";
@@ -23,11 +22,6 @@ public sealed class AuthController(
     [HttpGet("demo-credentials")]
     public IActionResult GetDemoCredentials([FromQuery] string role)
     {
-        if (!environment.IsDevelopment())
-        {
-            return NotFound();
-        }
-
         return role?.Trim().ToLowerInvariant() switch
         {
             "admin" => Ok(new
