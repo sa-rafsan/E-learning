@@ -489,3 +489,29 @@
         width: 100%;
     }
 }
+
+/* Full-width responsive scaling for large / 4K / 70-inch displays */
+.admin-shell,
+.admin-main {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (min-width: 1400px) {
+    .container,
+    .container-sm,
+    .container-md,
+    .container-lg,
+    .container-xl,
+    .container-xxl {
+        max-width: 100% !important;
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+}
+
+@media (min-width: 2400px) {
+    html {
+        font-size: 18px;
+    }
+}

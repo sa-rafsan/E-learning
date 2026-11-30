@@ -18,7 +18,11 @@
                         <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Course List &amp; Assignments</h2>
                         <p class="text-xs text-slate-500 mb-0">Create courses and assign Teachers and Students.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="search" id="courseSearchInput" class="ui-input text-xs py-1.5 pl-8 w-48 sm:w-64" placeholder="Search courses..." />
+                        </div>
                         <button type="button" id="refreshCoursesBtn" class="ui-btn ui-btn-outline ui-btn-sm">Refresh</button>
                         <a href="/Admin/CourseForm" class="ui-btn ui-btn-primary ui-btn-sm">+ Add Course</a>
                     </div>
@@ -27,18 +31,19 @@
                     <table class="ui-table">
                         <thead>
                             <tr>
-                                <th>Course Title</th>
-                                <th>Code / Weeks</th>
+                                <th>Course</th>
+                                <th>Code</th>
+                                <th>Weeks</th>
                                 <th>Category</th>
-                                <th>Batches</th>
+                                <th class="text-center">Batches</th>
                                 <th>Assigned Teacher</th>
-                                <th>Enrolled</th>
+                                <th class="text-center">Enrolled</th>
                                 <th class="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="coursesTableBody">
                             <tr>
-                                <td colspan="7" class="text-center py-8 text-xs text-slate-400">Loading courses...</td>
+                                <td colspan="8" class="text-center py-8 text-xs text-slate-400">Loading courses...</td>
                             </tr>
                         </tbody>
                     </table>

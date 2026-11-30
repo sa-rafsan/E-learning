@@ -50,35 +50,63 @@ $(function () {
     function renderCourses(courses) {
         const $tbody = $("#coursesTableBody");
         if (!courses.length) {
-            $tbody.html('<tr><td colspan="7" class="text-center py-4 text-muted">No courses found.</td></tr>');
+            $tbody.html('<tr><td colspan="8" class="text-center py-6 text-xs text-slate-400">No courses found.</td></tr>');
             return;
         }
 
-        const rows = courses.map(c => {
+        const total = courses.length;
+        const visible = courses.slice(0, 30);
+
+        const editIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+        const manageIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`;
+        const deleteIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+        const rows = visible.map(c => {
+            const initials = (c.title || "C").split(" ").map(p => p[0]).join("").substring(0, 2).toUpperCase();
             const thumb = c.imagePath
-                ? `<img src="${escapeHtml(c.imagePath)}" alt="${escapeHtml(c.title)}" class="rounded object-fit-cover border me-2" style="width:36px;height:28px;" />`
-                : "";
+                ? `<img src="${escapeHtml(c.imagePath)}" alt="${escapeHtml(c.title)}" class="w-14 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shadow-sm shrink-0" />`
+                : `<div class="w-14 h-10 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-sm shrink-0">${escapeHtml(initials)}</div>`;
             const hasBasicDeps = (c.enrolledStudentsCount || 0) > 0 || (c.batchesCount || 0) > 0;
             const deleteBtn = hasBasicDeps
-                ? `<button type="button" class="btn btn-sm btn-outline-danger ms-1" disabled title="Cannot delete course with active batches or enrolled students">Delete</button>`
-                : `<button type="button" class="btn btn-sm btn-outline-danger btn-delete-course ms-1" data-id="${c.id}" data-title="${escapeHtml(c.title)}">Delete</button>`;
+                ? `<button type="button" class="dir-action-btn opacity-40 cursor-not-allowed" disabled title="Cannot delete course with active batches or enrolled students" aria-label="Cannot delete">${deleteIcon}</button>`
+                : `<button type="button" class="dir-action-btn text-rose-600 hover:bg-rose-50 btn-delete-course" data-id="${c.id}" data-title="${escapeHtml(c.title)}" title="Delete Course" aria-label="Delete Course">${deleteIcon}</button>`;
             return `
             <tr>
-                <td class="fw-semibold">${thumb}${escapeHtml(c.title)}</td>
-                <td><span class="badge bg-light text-dark border">${escapeHtml(c.courseCode || "-")}</span> <span class="small text-muted">${c.durationWeeks || 12}w</span></td>
+                <td>
+                    <div class="flex items-center gap-3">
+                        ${thumb}
+                        <span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(c.title)}</span>
+                    </div>
+                </td>
+                <td><span class="ui-badge ui-badge-slate font-mono">${escapeHtml(c.courseCode || "-")}</span></td>
+                <td><span class="text-xs font-semibold text-slate-600 dark:text-slate-300">${c.durationWeeks || 12}w</span></td>
                 <td>${escapeHtml(c.category)}</td>
-                <td><span class="badge bg-info-subtle text-info-emphasis">${c.batchesCount || 0} batches</span></td>
+                <td class="text-center"><span class="ui-badge ui-badge-indigo">${c.batchesCount || 0}</span></td>
                 <td>${escapeHtml(c.teacherName || "TBA")}</td>
-                <td><span class="badge bg-secondary-subtle text-secondary">${c.enrolledStudentsCount} students</span></td>
+                <td class="text-center"><span class="ui-badge ui-badge-slate">${c.enrolledStudentsCount || 0}</span></td>
                 <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit-course me-1" data-id="${c.id}">Edit</button>
-                    <button type="button" class="btn btn-sm btn-primary btn-manage-course" data-id="${c.id}">Manage</button>
-                    ${deleteBtn}
+                    <div class="inline-flex items-center gap-1">
+                        <button type="button" class="dir-action-btn dir-action-edit btn-edit-course" data-id="${c.id}" title="Edit Course" aria-label="Edit Course">${editIcon}</button>
+                        <button type="button" class="dir-action-btn dir-action-view btn-manage-course" data-id="${c.id}" title="Manage Batches &amp; Students" aria-label="Manage Course">${manageIcon}</button>
+                        ${deleteBtn}
+                    </div>
                 </td>
             </tr>`;
         });
 
-        $tbody.html(rows.join(""));
+        const capRow = total > 30
+            ? `<tr><td colspan="8" class="text-center py-2 text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50">Showing 30 of ${total} courses. Use search above to find more.</td></tr>`
+            : "";
+
+        $tbody.html(rows.join("") + capRow);
+    }
+
+    function applyCourseFilter() {
+        const q = ($("#courseSearchInput").val() || "").trim().toLowerCase();
+        const filtered = !q
+            ? coursesCache
+            : coursesCache.filter(c => `${c.title} ${c.courseCode || ""} ${c.category || ""} ${c.teacherName || ""}`.toLowerCase().includes(q));
+        renderCourses(filtered);
     }
 
     function loadCourses() {
@@ -86,10 +114,12 @@ $(function () {
             .done(function (courses) {
                 coursesCache = courses;
                 $("#statCourses").text(courses.length);
-                renderCourses(courses);
+                applyCourseFilter();
             })
             .fail(() => showCourseAlert("Failed to load courses.", "danger"));
     }
+
+    $(document).on("input", "#courseSearchInput", applyCourseFilter);
 
     $("#openCreateCourseBtn").on("click", function () {
         window.location.href = "/Admin/CourseForm";
@@ -252,14 +282,34 @@ $(function () {
             </div>`).join("");
     }
 
-    function buildSectionDropdownMenuHtml(selectedSections) {
+    function buildSectionDropdownMenuHtml(selectedSections, selectedBatchCodes) {
         const selectedSet = new Set((selectedSections || []).map(String));
-        const sections = (window.AdminMasterData && window.AdminMasterData.getSections && window.AdminMasterData.getSections()) || [
-            { id: 1, name: "A" }, { id: 2, name: "B" }, { id: 3, name: "C" }, { id: 4, name: "D" }
-        ];
-        return sections.map((s, idx) => `
+        const allMasterBatches = (window.AdminMasterData && window.AdminMasterData.getBatches && window.AdminMasterData.getBatches()) || [];
+        const allMasterSections = (window.AdminMasterData && window.AdminMasterData.getSections && window.AdminMasterData.getSections()) || [];
+
+        const batchCodesSet = new Set((selectedBatchCodes || []).map(c => String(c).toLowerCase()));
+        if (!batchCodesSet.size) {
+            return '<div class="text-muted small p-1">Select a batch first...</div>';
+        }
+
+        const allowedNames = new Set();
+        allMasterBatches.forEach(mb => {
+            if (batchCodesSet.has((mb.code || "").toLowerCase())) {
+                (mb.sections || []).forEach(sec => allowedNames.add(String(sec)));
+            }
+        });
+
+        const sections = allMasterSections.filter(s => allowedNames.has(String(s.name)));
+        const fallbackSections = [...allowedNames].filter(n => !sections.some(s => s.name === n)).map(n => ({ id: "", name: n }));
+        const finalSections = sections.concat(fallbackSections);
+
+        if (!finalSections.length) {
+            return '<div class="text-muted small p-1">No sections under selected batch.</div>';
+        }
+
+        return finalSections.map((s, idx) => `
             <div class="form-check py-1">
-                <input class="form-check-input row-section-cb" type="checkbox" value="${escapeHtml(s.name)}" data-sec-id="${s.id}" id="rsec_${Date.now()}_${idx}" ${selectedSet.has(s.name) ? "checked" : ""} />
+                <input class="form-check-input row-section-cb" type="checkbox" value="${escapeHtml(s.name)}" data-sec-id="${s.id || ""}" id="rsec_${Date.now()}_${idx}" ${selectedSet.has(s.name) ? "checked" : ""} />
                 <label class="form-check-label small w-100" for="rsec_${Date.now()}_${idx}">Section ${escapeHtml(s.name)}</label>
             </div>`).join("");
     }
@@ -267,16 +317,19 @@ $(function () {
     function buildStudentDropdownMenuHtml(selectedStudentIds) {
         const selectedSet = new Set((selectedStudentIds || []).map(String));
         const items = studentOptions.map((s, idx) => {
-            const isHidden = idx >= 20 && !selectedSet.has(String(s.id)) ? "d-none" : "";
+            const isHidden = idx >= 30 && !selectedSet.has(String(s.id)) ? "d-none" : "";
             return `
             <div class="form-check py-1 row-student-item ${isHidden}" data-idx="${idx}" data-search="${escapeHtml((s.studentId + " " + s.fullName).toLowerCase())}">
                 <input class="form-check-input row-student-cb" type="checkbox" value="${s.id}" data-batch="${escapeHtml(s.batch || "")}" data-section="${escapeHtml(s.section || "")}" id="rs_${Date.now()}_${idx}" ${selectedSet.has(String(s.id)) ? "checked" : ""} />
                 <label class="form-check-label small w-100" for="rs_${Date.now()}_${idx}">${escapeHtml(s.studentId)} - ${escapeHtml(s.fullName)}</label>
             </div>`;
         }).join("");
+        const capNote = studentOptions.length > 30
+            ? `<div class="text-muted small pt-1 row-student-cap-note">Showing 30 of ${studentOptions.length} — search above for more.</div>`
+            : "";
         return `
             <input type="search" class="form-control form-control-sm mb-2 row-student-search" placeholder="Search student ID or name..." />
-            <div class="row-student-list">${items || '<div class="text-muted small">No students found.</div>'}</div>`;
+            <div class="row-student-list">${items || '<div class="text-muted small">No students found.</div>'}</div>${capNote}`;
     }
 
     function createAssignmentRowHtml(batchCodes, teacherId, studentIds, firstCourseBatchId, selectedSections) {
@@ -306,7 +359,7 @@ $(function () {
                             <span class="row-section-label truncate">${escapeHtml(secLabel)}</span>
                         </button>
                         <div id="manageSectionMenu" data-ui-dropdown-menu class="hidden absolute left-0 mt-1 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50" style="min-width: 160px; max-height: 220px; overflow-y: auto;">
-                            ${buildSectionDropdownMenuHtml(selectedSections)}
+                            ${buildSectionDropdownMenuHtml(selectedSections, batchCodes)}
                         </div>
                     </div>
                 </td>
@@ -332,7 +385,9 @@ $(function () {
         }
         const editIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
         const deleteIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-        const rows = currentCourseBatches.map(b => {
+        const totalBatches = currentCourseBatches.length;
+        const visibleBatches = currentCourseBatches.slice(0, 30);
+        const rows = visibleBatches.map(b => {
             const tNames = (b.teachers || []).map(t => escapeHtml(t.fullName)).join(", ") || "TBA";
             return `
                 <tr>
@@ -341,15 +396,19 @@ $(function () {
                     <td class="small text-muted">${escapeHtml(b.schedule || "-")}</td>
                     <td class="small text-muted">${escapeHtml(b.startDate)} to ${escapeHtml(b.endDate)}</td>
                     <td class="small">${tNames}</td>
-                    <td><span class="badge bg-secondary-subtle text-secondary">${b.enrolledCount || 0} students</span></td>
+                    <td class="text-center"><span class="ui-badge ui-badge-slate">${b.enrolledCount || 0}</span></td>
                     <td class="text-end text-nowrap">
-                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-course-batch me-1" data-batch-id="${b.id}" title="Edit Batch" aria-label="Edit Batch">${editIcon}</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-course-batch me-1" data-batch-id="${b.id}" title="Delete Batch" aria-label="Delete Batch">${deleteIcon}</button>
-                        <a href="/Workspace/Course/${currentManageCourseId}?batchId=${b.id}" class="btn btn-sm btn-outline-success">Workspace</a>
+                        <button type="button" class="dir-action-btn dir-action-edit btn-edit-course-batch me-1" data-batch-id="${b.id}" title="Edit Batch" aria-label="Edit Batch">${editIcon}</button>
+                        <button type="button" class="dir-action-btn text-rose-600 hover:bg-rose-50 btn-delete-course-batch me-1" data-batch-id="${b.id}" title="Delete Batch" aria-label="Delete Batch">${deleteIcon}</button>
+                        <a href="/Workspace/Course/${currentManageCourseId}?batchId=${b.id}" class="ui-btn ui-btn-outline ui-btn-xs">Workspace</a>
                     </td>
                 </tr>`;
         });
-        $tbody.html(rows.join(""));
+        const capRow = totalBatches > 30
+            ? `<tr><td colspan="7" class="text-center py-2 text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50">Showing 30 of ${totalBatches} batches.</td></tr>`
+            : "";
+
+        $tbody.html(rows.join("") + capRow);
     }
 
     function renderManageAssignmentRows() {
@@ -400,6 +459,13 @@ $(function () {
         $row.find(".row-batch-cb:checked").each(function () { selected.push($(this).val()); });
         $row.find(".row-batch-label").text(selected.length ? selected.join(", ") : "Select Batch(es)...");
 
+        const prevSections = [];
+        $row.find(".row-section-cb:checked").each(function () { prevSections.push($(this).val()); });
+        $row.find("#manageSectionMenu").html(buildSectionDropdownMenuHtml(prevSections, selected));
+        const keptSections = [];
+        $row.find(".row-section-cb:checked").each(function () { keptSections.push($(this).val()); });
+        $row.find(".row-section-label").text(keptSections.length ? keptSections.join(", ") : "Select Section(s)...");
+
         if ($("#manageEditCourseBatchId").val() && !$(this).is(":checked")) {
             const code = ($(this).val() || "").toLowerCase();
             const name = (($(this).data("name") || "") + "").toLowerCase();
@@ -442,15 +508,15 @@ $(function () {
     $(document).on("input", ".row-student-search", function () {
         const term = ($(this).val() || "").trim().toLowerCase();
         let shown = 0;
-        $(this).closest(".dropdown-menu").find(".row-student-item").each(function () {
+        $(this).closest("[data-ui-dropdown-menu]").find(".row-student-item").each(function () {
             const text = $(this).data("search") || "";
             const isChecked = $(this).find(".row-student-cb").is(":checked");
             if (!term) {
                 const idx = parseInt($(this).data("idx"), 10);
-                $(this).toggleClass("d-none", idx >= 20 && !isChecked);
+                $(this).toggleClass("d-none", idx >= 30 && !isChecked);
             } else {
                 const match = text.includes(term);
-                const shouldShow = match && shown < 20;
+                const shouldShow = match && shown < 30;
                 if (shouldShow) shown++;
                 $(this).toggleClass("d-none", !shouldShow && !isChecked);
             }

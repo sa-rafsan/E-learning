@@ -58,15 +58,7 @@
             if (currentBatch) $stuBatch.val(currentBatch);
         }
 
-        const $stuSec = $("#studentSection");
-        if ($stuSec.length && $stuSec.is("select")) {
-            const currentSec = $stuSec.val();
-            const sOpts = sectionsCache.map(s =>
-                `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`
-            ).join("");
-            $stuSec.html(`<option value="">Select Section...</option>${sOpts}`);
-            if (currentSec) $stuSec.val(currentSec);
-        }
+        syncStudentSectionDropdown();
 
         const $stuSem = $("#studentSemester");
         if ($stuSem.length && $stuSem.is("select")) {
@@ -95,6 +87,30 @@
             updateBatchSectionsLabel();
         }
     }
+
+    function syncStudentSectionDropdown() {
+        const $stuSec = $("#studentSection");
+        if (!$stuSec.length || !$stuSec.is("select")) return;
+
+        const currentSec = $stuSec.val();
+        const selectedBatchName = ($("#studentBatch").val() || "").trim().toLowerCase();
+        if (!selectedBatchName) {
+            $stuSec.html(`<option value="">Select Batch first...</option>`);
+            return;
+        }
+
+        const batchObj = batchesCache.find(b => (b.name || "").trim().toLowerCase() === selectedBatchName);
+        const batchSecs = batchObj && Array.isArray(batchObj.sections) ? batchObj.sections : [];
+        const sOpts = batchSecs.map(sec =>
+            `<option value="${escapeHtml(sec)}">${escapeHtml(sec)}</option>`
+        ).join("");
+        $stuSec.html(`<option value="">Select Section...</option>${sOpts}`);
+        if (currentSec && batchSecs.some(s => s.toLowerCase() === currentSec.toLowerCase())) {
+            $stuSec.val(batchSecs.find(s => s.toLowerCase() === currentSec.toLowerCase()));
+        }
+    }
+
+    $(document).on("change", "#studentBatch", syncStudentSectionDropdown);
 
     function getSelectedBatchSections() {
         const vals = [];

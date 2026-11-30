@@ -27,7 +27,8 @@ public sealed class ClassSchedulesController(
         string? Section,
         string? Room,
         string? Notes,
-        List<int>? StudentIds);
+        List<int>? StudentIds,
+        int? MasterBatchId = null);
 
     [HttpGet]
     public async Task<IActionResult> GetSchedules(CancellationToken cancellationToken)
@@ -130,11 +131,63 @@ public sealed class ClassSchedulesController(
             .Select(c => new { c.Id, c.Title, c.CourseCode, c.TeacherId })
             .ToListAsync(cancellationToken);
 
-        var batches = await dbContext.CourseBatches.AsNoTracking()
+        var rawCourseBatches = await dbContext.CourseBatches.AsNoTracking()
+            .Include(b => b.MasterBatch)
+            .Include(b => b.BatchSections)
+                .ThenInclude(bs => bs.MasterSection)
             .Where(b => b.Status == BatchStatus.Active)
             .OrderBy(b => b.BatchName)
-            .Select(b => new { b.Id, b.CourseId, b.BatchName, b.BatchCode })
             .ToListAsync(cancellationToken);
+
+        var masterBatchRows = await dbContext.MasterBatches.AsNoTracking()
+            .OrderBy(mb => mb.Name)
+            .ToListAsync(cancellationToken);
+
+        var masterBatches = masterBatchRows.Select(mb => new
+        {
+            mb.Id,
+            mb.Name,
+            mb.Code,
+            sections = (mb.Sections ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray()
+        }).ToList();
+
+        var masterBatchMap = masterBatchRows.ToDictionary(mb => mb.Id);
+
+        var batches = rawCourseBatches.Select(b =>
+        {
+            var linkedSecs = b.BatchSections
+                .Where(bs => bs.MasterSection != null && !string.IsNullOrWhiteSpace(bs.MasterSection.Name))
+                .Select(bs => bs.MasterSection!.Name.Trim())
+                .ToList();
+
+            var mb = b.MasterBatch ?? (b.MasterBatchId.HasValue && masterBatchMap.TryGetValue(b.MasterBatchId.Value, out var foundMb) ? foundMb : null);
+            if (mb == null)
+            {
+                mb = masterBatchRows.FirstOrDefault(x =>
+                    string.Equals(x.Code, b.BatchCode, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(x.Name, b.BatchName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (linkedSecs.Count == 0 && mb != null && !string.IsNullOrWhiteSpace(mb.Sections))
+            {
+                linkedSecs = mb.Sections
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+            }
+
+            return new
+            {
+                b.Id,
+                b.CourseId,
+                b.MasterBatchId,
+                b.BatchName,
+                b.BatchCode,
+                sections = linkedSecs.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+            };
+        }).ToList();
 
         var teachers = await dbContext.Teachers.AsNoTracking()
             .OrderBy(t => t.FullName)
@@ -146,7 +199,28 @@ public sealed class ClassSchedulesController(
             .Select(s => new { s.Id, s.StudentId, s.FullName, s.Batch, s.Section })
             .ToListAsync(cancellationToken);
 
-        return Ok(new { courses, batches, teachers, students });
+        var masterSections = await dbContext.MasterSections.AsNoTracking()
+            .Select(s => s.Name)
+            .ToListAsync(cancellationToken);
+
+        var sections = masterSections
+            .Concat(students.Where(s => !string.IsNullOrWhiteSpace(s.Section)).Select(s => s.Section!))
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s)
+            .ToList();
+
+        var batchSections = await dbContext.CourseBatchSections.AsNoTracking()
+            .Where(bs => bs.MasterSection != null)
+            .Select(bs => new { bs.CourseBatchId, sectionName = bs.MasterSection!.Name })
+            .ToListAsync(cancellationToken);
+
+        var enrollments = await dbContext.CourseEnrollments.AsNoTracking()
+            .Select(e => new { e.CourseId, e.CourseBatchId, e.StudentId })
+            .ToListAsync(cancellationToken);
+
+        return Ok(new { courses, batches, masterBatches, teachers, students, sections, batchSections, enrollments });
     }
 
     [Authorize(Roles = nameof(UserRole.Admin))]
@@ -171,11 +245,13 @@ public sealed class ClassSchedulesController(
         var course = await dbContext.Courses.AsNoTracking().SingleOrDefaultAsync(c => c.Id == req.CourseId, cancellationToken);
         if (course is null) return NotFound(new { message = "Course not found." });
 
+        var resolvedBatchId = await ResolveOrCreateCourseBatchIdAsync(req.CourseId, req.CourseBatchId, req.MasterBatchId, cancellationToken);
+
         var now = DateTime.UtcNow;
         var schedule = new ClassSchedule
         {
             CourseId = req.CourseId,
-            CourseBatchId = req.CourseBatchId,
+            CourseBatchId = resolvedBatchId,
             TeacherId = req.TeacherId ?? course.TeacherId,
             DayOfWeek = req.DayOfWeek,
             StartTime = start,
@@ -189,7 +265,7 @@ public sealed class ClassSchedulesController(
             UpdatedAtUtc = now
         };
 
-        var studentIds = await ResolveClassStudentIdsAsync(req.CourseId, req.CourseBatchId, schedule.Section, req.StudentIds, cancellationToken);
+        var studentIds = await ResolveClassStudentIdsAsync(req.CourseId, resolvedBatchId, schedule.Section, req.StudentIds, cancellationToken);
         foreach (var sid in studentIds)
         {
             schedule.ClassStudents.Add(new ClassScheduleStudent
@@ -261,7 +337,7 @@ public sealed class ClassSchedulesController(
 
         if (role.Value == UserRole.Admin)
         {
-            schedule.CourseBatchId = req.CourseBatchId;
+            schedule.CourseBatchId = await ResolveOrCreateCourseBatchIdAsync(schedule.CourseId, req.CourseBatchId, req.MasterBatchId, cancellationToken);
             schedule.TeacherId = req.TeacherId ?? schedule.TeacherId;
             schedule.Section = string.IsNullOrWhiteSpace(req.Section) ? null : req.Section.Trim().ToUpperInvariant();
 
@@ -306,6 +382,47 @@ public sealed class ClassSchedulesController(
         return Ok(new { message = "Class schedule removed." });
     }
 
+    private async Task<int?> ResolveOrCreateCourseBatchIdAsync(
+        int courseId,
+        int? courseBatchId,
+        int? masterBatchId,
+        CancellationToken cancellationToken)
+    {
+        if (courseBatchId is > 0) return courseBatchId;
+        if (masterBatchId is not > 0) return null;
+
+        var existing = await dbContext.CourseBatches
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.CourseId == courseId && b.MasterBatchId == masterBatchId.Value, cancellationToken);
+        if (existing is not null) return existing.Id;
+
+        var mb = await dbContext.MasterBatches.AsNoTracking().SingleOrDefaultAsync(x => x.Id == masterBatchId.Value, cancellationToken);
+        if (mb is null) return null;
+
+        var code = mb.Code.Trim().ToUpperInvariant();
+        var byCode = await dbContext.CourseBatches
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.CourseId == courseId && b.BatchCode == code, cancellationToken);
+        if (byCode is not null) return byCode.Id;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var created = new CourseBatch
+        {
+            CourseId = courseId,
+            MasterBatchId = mb.Id,
+            BatchName = mb.Name.Trim(),
+            BatchCode = code,
+            StartDate = today,
+            EndDate = today.AddMonths(4),
+            Status = BatchStatus.Active,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        await dbContext.CourseBatches.AddAsync(created, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return created.Id;
+    }
+
     private async Task<List<int>> ResolveClassStudentIdsAsync(
         int courseId,
         int? batchId,
@@ -329,10 +446,32 @@ public sealed class ClassSchedulesController(
 
         if (!string.IsNullOrWhiteSpace(section))
         {
-            query = query.Where(e => e.Student!.Section == section);
+            var normalizedSec = section.Trim().ToUpperInvariant();
+            query = query.Where(e => e.Student!.Section != null && e.Student.Section.ToUpper() == normalizedSec);
         }
 
-        return await query.Select(e => e.StudentId).Distinct().ToListAsync(cancellationToken);
+        var enrolledIds = await query.Select(e => e.StudentId).Distinct().ToListAsync(cancellationToken);
+        if (enrolledIds.Count > 0 || !batchId.HasValue)
+        {
+            return enrolledIds;
+        }
+
+        var batch = await dbContext.CourseBatches.AsNoTracking()
+            .SingleOrDefaultAsync(b => b.Id == batchId.Value, cancellationToken);
+        if (batch is null) return [];
+
+        var batchName = batch.BatchName.Trim().ToUpperInvariant();
+        var batchCode = batch.BatchCode.Trim().ToUpperInvariant();
+        var stuQuery = dbContext.Students.AsNoTracking()
+            .Where(s => s.Batch != null && (s.Batch.ToUpper() == batchName || s.Batch.ToUpper() == batchCode));
+
+        if (!string.IsNullOrWhiteSpace(section))
+        {
+            var normalizedSec = section.Trim().ToUpperInvariant();
+            stuQuery = stuQuery.Where(s => s.Section != null && s.Section.ToUpper() == normalizedSec);
+        }
+
+        return await stuQuery.Select(s => s.Id).Distinct().ToListAsync(cancellationToken);
     }
 
     private async Task NotifyClassStudentsAsync(

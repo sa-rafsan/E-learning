@@ -6,6 +6,7 @@ $(function () {
 
     let workspaceData = null;
     let quizTimerInterval = null;
+    const openWeekIds = new Set();
 
     const activityModal = new UIModal(document.getElementById("activityDetailModal"));
     const editWeekModal = canManage ? new UIModal(document.getElementById("editWeekModal")) : null;
@@ -166,39 +167,81 @@ $(function () {
                 }).join("")
                 : '<div class="text-muted small">No activities scheduled for this week.</div>';
 
+            const isOpen = openWeekIds.has(w.id);
+            const topicCount = (w.topics || []).length;
+            const matCount = (w.materials || []).length;
+            const actCount = (w.activities || []).length;
+
             return `
-                <div class="user-table-card p-3 p-md-4">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-2 mb-3 border-bottom">
-                        <div>
-                            <span class="badge bg-dark text-white mb-1">Week ${String(w.weekNumber).padStart(2, "0")}</span>
-                            <h3 class="h6 fw-bold mb-0">${esc(w.title)}</h3>
-                            <div class="small text-muted">${esc(w.description || "")}</div>
-                            ${w.learningObjectives ? `<div class="small text-primary mt-1"><strong>Objectives:</strong> ${esc(w.learningObjectives)}</div>` : ""}
+                <div class="ui-card overflow-hidden" data-week-card="${w.id}">
+                    <div class="flex flex-wrap justify-between items-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <button type="button"
+                                class="flex-1 min-w-0 text-left flex items-start gap-3 bg-transparent border-0 p-0 cursor-pointer btn-toggle-week"
+                                data-week-id="${w.id}"
+                                aria-expanded="${isOpen}">
+                            <span class="px-2.5 py-1 rounded-md bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold shrink-0">Week ${String(w.weekNumber).padStart(2, "0")}</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-0">${esc(w.title)}</h3>
+                                    <span class="text-xs text-slate-500 dark:text-slate-400">${topicCount} Topics &bull; ${matCount} Materials &bull; ${actCount} Activities</span>
+                                </div>
+                                ${w.description ? `<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc(w.description)}</div>` : ""}
+                                ${w.learningObjectives ? `<div class="text-xs text-blue-600 dark:text-blue-400 mt-1"><strong>Objectives:</strong> ${esc(w.learningObjectives)}</div>` : ""}
+                            </div>
+                        </button>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            ${canManage ? `
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-sm btn-edit-week" data-week-id="${w.id}">Edit Week</button>
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-sm btn-add-topic" data-week-id="${w.id}">+ Topic</button>
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-sm btn-add-mat" data-week-id="${w.id}">+ Material</button>
+                                <button type="button" class="ui-btn ui-btn-primary ui-btn-sm btn-add-act" data-week-id="${w.id}">+ Activity</button>
+                            ` : ""}
+                            <button type="button"
+                                    class="ui-btn ui-btn-outline ui-btn-sm btn-toggle-week"
+                                    data-week-id="${w.id}"
+                                    aria-expanded="${isOpen}">
+                                <span class="week-toggle-label">${isOpen ? "Close" : "Open"}</span>
+                                <span class="week-toggle-icon">${isOpen ? "&#9652;" : "&#9662;"}</span>
+                            </button>
                         </div>
-                        ${canManage ? `
-                            <div class="d-flex flex-wrap gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-week" data-week-id="${w.id}">Edit Week</button>
-                                <button type="button" class="btn btn-sm btn-outline-primary btn-add-topic" data-week-id="${w.id}">+ Topic</button>
-                                <button type="button" class="btn btn-sm btn-outline-info btn-add-mat" data-week-id="${w.id}">+ Material</button>
-                                <button type="button" class="btn btn-sm btn-primary btn-add-act" data-week-id="${w.id}">+ Activity</button>
-                            </div>` : ""}
                     </div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="small fw-bold text-uppercase text-muted mb-1">Topics</div>
-                            <ul class="list-unstyled mb-3">${topicsHtml}</ul>
-                            <div class="small fw-bold text-uppercase text-muted mb-1">Learning Materials</div>
-                            <div>${matsHtml}</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="small fw-bold text-uppercase text-muted mb-1">Weekly Activities &amp; Assessments</div>
-                            ${actsHtml}
+                    <div id="wsWeekCollapse_${w.id}" class="${isOpen ? "" : "hidden"} border-t border-slate-200 dark:border-slate-800 p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="small fw-bold text-uppercase text-muted mb-1">Topics</div>
+                                <ul class="list-unstyled mb-3">${topicsHtml}</ul>
+                                <div class="small fw-bold text-uppercase text-muted mb-1">Learning Materials</div>
+                                <div>${matsHtml}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="small fw-bold text-uppercase text-muted mb-1">Weekly Activities &amp; Assessments</div>
+                                ${actsHtml}
+                            </div>
                         </div>
                     </div>
                 </div>`;
         }).join("");
         $("#wsWeeksContainer").html(html);
     }
+
+    $(document).on("click", ".btn-toggle-week", function () {
+        const wId = Number($(this).data("week-id"));
+        const $panel = $(`#wsWeekCollapse_${wId}`);
+        const $card = $(`[data-week-card='${wId}']`);
+        const isCurrentlyHidden = $panel.hasClass("hidden");
+
+        if (isCurrentlyHidden) {
+            $panel.removeClass("hidden");
+            openWeekIds.add(wId);
+        } else {
+            $panel.addClass("hidden");
+            openWeekIds.delete(wId);
+        }
+
+        $card.find(".btn-toggle-week").attr("aria-expanded", isCurrentlyHidden);
+        $card.find(".week-toggle-label").text(isCurrentlyHidden ? "Close" : "Open");
+        $card.find(".week-toggle-icon").html(isCurrentlyHidden ? "&#9652;" : "&#9662;");
+    });
 
     if (canManage) {
         $(document).on("click", ".btn-edit-week", function () {

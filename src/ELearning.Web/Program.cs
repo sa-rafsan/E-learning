@@ -133,6 +133,7 @@ builder.Services.AddScoped<IMessagingService, MessagingService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddSingleton<IUserPresenceService, UserPresenceService>();
 builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
+builder.Services.AddHostedService<ELearning.Web.Services.ClassReminderBackgroundService>();
 builder.Services.AddSignalR();
 
 var app = builder.Build();

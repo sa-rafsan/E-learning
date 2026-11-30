@@ -1,114 +1,106 @@
-@using System.Security.Claims
+@using ELearning.Domain.Enums
 @model IReadOnlyList<CourseSummaryDto>
 @{
-    var isStudent = User.IsInRole("Student");
-    ViewData["Title"] = isStudent ? "My Courses" : "Course catalog";
-    if (isStudent)
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(nameof(UserRole.Admin));
+    var isTeacher = User.IsInRole(nameof(UserRole.Teacher));
+    var isStudent = User.IsInRole(nameof(UserRole.Student));
+
+    ViewData["Title"] = isAdmin
+        ? "All Courses"
+        : (isTeacher || isStudent) ? "My Courses" : "Course catalog";
+
+    if (isAuthenticated)
     {
         ViewData["HideChrome"] = true;
+        ViewData["ActiveMenu"] = "Courses";
     }
     var searchTerm = ViewData["SearchTerm"] as string;
 }
 
-@if (isStudent)
+@if (isAuthenticated)
 {
-    var fullName = User.Identity?.Name ?? "Student";
-    var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-    var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    var initials = parts.Length >= 2
-        ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
-        : fullName[..Math.Min(2, fullName.Length)].ToUpperInvariant();
+    var dashboardUrl = isAdmin ? "/Admin/Dashboard" : isTeacher ? "/Teacher/Dashboard" : "/Student/Dashboard";
+    var heading = isAdmin ? "All Courses" : isTeacher ? "My Assigned Courses" : "My Enrolled Courses";
+    var subheading = isAdmin
+        ? "All courses added from Admin"
+        : isTeacher
+            ? "Courses assigned to you"
+            : "Courses assigned to you";
+    var imgMap = ViewData["CourseImages"] as Dictionary<int, string?>;
 
-    <div class="admin-shell">
-        <aside class="admin-sidebar">
-            <div>
-                <div class="admin-sidebar-brand">
-                    <span class="admin-brand-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                            <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="fw-bold lh-sm text-white">E-Learning</div>
-                        <div class="small text-secondary lh-sm" style="font-size: 0.75rem;">Student Portal</div>
+    <div class="app-shell">
+        @await Html.PartialAsync("_RoleSidebar")
+
+        <div class="app-main bg-slate-50 dark:bg-slate-950">
+            @await Html.PartialAsync("_DashboardTopbar")
+
+            <div class="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <a href="@dashboardUrl" class="ui-btn ui-btn-outline ui-btn-sm">&larr; Dashboard</a>
+                        <div>
+                            <h1 class="text-lg font-bold text-slate-900 dark:text-white mb-0">@heading</h1>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-0">@subheading</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <form asp-controller="Courses" asp-action="Index" method="get" class="flex items-center gap-2 m-0" role="search">
+                            <div class="relative">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="search" name="search" value="@searchTerm" placeholder="Search courses..." class="ui-input text-xs py-1.5 pl-8 w-48 sm:w-64" />
+                            </div>
+                            <button type="submit" class="ui-btn ui-btn-outline ui-btn-sm">Search</button>
+                            @if (!string.IsNullOrWhiteSpace(searchTerm))
+                            {
+                                <a asp-controller="Courses" asp-action="Index" class="ui-btn ui-btn-outline ui-btn-sm">Clear</a>
+                            }
+                        </form>
+                        @if (isAdmin)
+                        {
+                            <a href="/Admin/CourseForm" class="ui-btn ui-btn-primary ui-btn-sm">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Add Course</span>
+                            </a>
+                        }
                     </div>
                 </div>
-                <div class="admin-nav-label">MAIN MENU</div>
-                <ul class="admin-nav-list">
-                    <li class="admin-nav-item"><a href="/Student/Dashboard" class="admin-nav-link text-decoration-none"><span>Dashboard</span></a></li>
-                    <li class="admin-nav-item"><a href="/Student/Attendance" class="admin-nav-link text-decoration-none"><span>My Attendance</span></a></li>
-                    <li class="admin-nav-item"><a href="/Courses/Index" class="admin-nav-link active text-decoration-none"><span>My Courses</span></a></li>
-                    <li class="admin-nav-item"><a href="/Account/Profile" class="admin-nav-link text-decoration-none"><span>My Profile &amp; Password</span></a></li>
-                </ul>
-            </div>
-            <div class="admin-sidebar-footer">
-                <div class="admin-user-pill">
-                    <span class="admin-avatar">@initials</span>
-                    <div class="min-w-0 flex-grow-1">
-                        <div class="small fw-semibold text-white text-truncate">@fullName</div>
-                        <div class="text-info text-truncate" style="font-size: 0.72rem;">@email</div>
-                    </div>
-                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                        <button type="submit" class="btn btn-sm btn-link text-secondary p-0" title="Sign Out" aria-label="Sign Out">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </aside>
 
-        <div class="admin-main">
-            <header class="admin-topbar">
-                <div>
-                    <h1 class="h4 fw-bold mb-0 text-dark">My Enrolled Courses</h1>
-                    <p class="text-muted small mb-0">Courses assigned to you</p>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="admin-pill-badge">Term: 2026-2027</span>
-                    <span class="admin-pill-badge">Student</span>
-                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
-                        <button type="submit" class="btn btn-outline-secondary btn-sm">Sign Out</button>
-                    </form>
-                </div>
-            </header>
-
-            <div class="p-3 p-md-4">
                 @if (Model.Count == 0)
                 {
-                    <div class="user-table-card p-4 text-center text-muted">No courses assigned to you yet.</div>
+                    <div class="ui-card p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                        @(isAdmin ? "No courses have been added yet." : "No courses assigned to you yet.")
+                    </div>
                 }
                 else
                 {
-                    <div class="row g-3">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                         @foreach (var course in Model)
                         {
-                            var imgMap = ViewData["CourseImages"] as Dictionary<int, string?>;
                             var imgPath = imgMap != null && imgMap.TryGetValue(course.Id, out var p) ? p : null;
-                            <div class="col-md-6 col-xl-4">
-                                <a href="/Workspace/Course/@course.Id" class="user-table-card p-0 h-100 d-flex flex-column justify-content-between text-decoration-none text-dark overflow-hidden" style="transition: transform 0.15s ease;">
-                                    @if (!string.IsNullOrWhiteSpace(imgPath))
-                                    {
-                                        <img src="@imgPath" alt="@course.Title" class="w-100 object-fit-cover border-bottom" style="height: 150px;" />
-                                    }
-                                    else
-                                    {
-                                        <div class="bg-light d-flex align-items-center justify-content-center border-bottom" style="height: 150px; background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);">
-                                            <span class="fw-bold text-primary fs-5 px-3 text-center">@course.Category</span>
-                                        </div>
-                                    }
-                                    <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
-                                        <div>
-                                            <span class="badge bg-info-subtle text-info-emphasis mb-2">@course.Category</span>
-                                            <h2 class="h6 fw-bold mb-1">@course.Title</h2>
-                                            <p class="small text-muted mb-2">@course.Description</p>
-                                        </div>
-                                        <div class="pt-2 border-top small text-muted">
-                                            @course.Instructor
-                                        </div>
+                            <a href="/Workspace/Course/@course.Id" class="ui-card overflow-hidden flex flex-col justify-between text-decoration-none hover:shadow-md transition">
+                                @if (!string.IsNullOrWhiteSpace(imgPath))
+                                {
+                                    <img src="@imgPath" alt="@course.Title" class="w-full object-cover border-b border-slate-200 dark:border-slate-800" style="height: 160px;" />
+                                }
+                                else
+                                {
+                                    <div class="flex items-center justify-center border-b border-slate-200 dark:border-slate-800 bg-gradient-to-br from-indigo-50 to-blue-100 dark:from-slate-800 dark:to-slate-900" style="height: 160px;">
+                                        <span class="font-bold text-blue-600 dark:text-sky-400 text-base px-4 text-center">@course.Category</span>
                                     </div>
-                                </a>
-                            </div>
+                                }
+                                <div class="p-4 flex flex-col flex-1 justify-between">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 mb-2">@course.Category</span>
+                                        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-1">@course.Title</h2>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">@course.Description</p>
+                                    </div>
+                                    <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                                        <span>@course.Instructor</span>
+                                        <span>@course.DurationHours hrs</span>
+                                    </div>
+                                </div>
+                            </a>
                         }
                     </div>
                 }

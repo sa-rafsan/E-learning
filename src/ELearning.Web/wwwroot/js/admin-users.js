@@ -274,7 +274,7 @@ $(function () {
         const search = ($("#userSearchInput").val() || "").trim().toLowerCase();
         const sectionFilter = $("#userSectionFilter").val() || "";
         const statusFilter = $("#userStatusFilter").val() || "";
-        const pageSize = parseInt($("#directoryPageSize").val(), 10) || 10;
+        const pageSize = Math.min(30, parseInt($("#directoryPageSize").val(), 10) || 10);
 
         let filtered = allUsersCache.filter(u => u.role === "Student");
         if (search) {
