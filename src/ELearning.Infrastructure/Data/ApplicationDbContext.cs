@@ -52,6 +52,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Semester> Semesters => Set<Semester>();
     public DbSet<CourseBatchSection> CourseBatchSections => Set<CourseBatchSection>();
 
+    public DbSet<MessageConversation> MessageConversations => Set<MessageConversation>();
+    public DbSet<MessageConversationParticipant> MessageConversationParticipants => Set<MessageConversationParticipant>();
+    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<MessageAttachment> MessageAttachments => Set<MessageAttachment>();
+    public DbSet<MessageReadReceipt> MessageReadReceipts => Set<MessageReadReceipt>();
+    public DbSet<SupportConversationDetail> SupportConversationDetails => Set<SupportConversationDetail>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+    public DbSet<ClassSchedule> ClassSchedules => Set<ClassSchedule>();
+    public DbSet<ClassScheduleStudent> ClassScheduleStudents => Set<ClassScheduleStudent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -425,5 +436,123 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             new Semester { Id = 9, Name = "9th Semester", CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
             new Semester { Id = 10, Name = "10th Semester", CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
         );
+
+        modelBuilder.Entity<MessageConversation>(entity =>
+        {
+            entity.Property(c => c.Title).HasMaxLength(200);
+            entity.HasIndex(c => new { c.ConversationType, c.CourseId, c.BatchId });
+            entity.HasOne(c => c.Course)
+                .WithMany()
+                .HasForeignKey(c => c.CourseId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(c => c.Batch)
+                .WithMany()
+                .HasForeignKey(c => c.BatchId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<MessageConversationParticipant>(entity =>
+        {
+            entity.HasIndex(p => new { p.ConversationId, p.UserId }).IsUnique();
+            entity.HasIndex(p => p.UserId);
+            entity.HasOne(p => p.Conversation)
+                .WithMany(c => c.Participants)
+                .HasForeignKey(p => p.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Message>(entity =>
+        {
+            entity.Property(m => m.MessageText).HasMaxLength(4000).IsRequired();
+            entity.HasIndex(m => new { m.ConversationId, m.SentAtUtc });
+            entity.HasOne(m => m.Conversation)
+                .WithMany(c => c.Messages)
+                .HasForeignKey(m => m.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(m => m.ReplyToMessage)
+                .WithMany()
+                .HasForeignKey(m => m.ReplyToMessageId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<MessageAttachment>(entity =>
+        {
+            entity.Property(a => a.FileName).HasMaxLength(260).IsRequired();
+            entity.Property(a => a.FilePath).HasMaxLength(500).IsRequired();
+            entity.Property(a => a.FileType).HasMaxLength(120).IsRequired();
+            entity.HasOne(a => a.Message)
+                .WithMany(m => m.Attachments)
+                .HasForeignKey(a => a.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MessageReadReceipt>(entity =>
+        {
+            entity.HasIndex(r => new { r.MessageId, r.UserId }).IsUnique();
+            entity.HasOne(r => r.Message)
+                .WithMany(m => m.ReadReceipts)
+                .HasForeignKey(r => r.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SupportConversationDetail>(entity =>
+        {
+            entity.HasIndex(s => s.ConversationId).IsUnique();
+            entity.HasOne(s => s.Conversation)
+                .WithOne(c => c.SupportDetail)
+                .HasForeignKey<SupportConversationDetail>(s => s.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.Property(n => n.NotificationTitle).HasMaxLength(200).IsRequired();
+            entity.Property(n => n.NotificationMessage).HasMaxLength(2000).IsRequired();
+            entity.Property(n => n.LinkUrl).HasMaxLength(400);
+            entity.HasIndex(n => n.CreatedAtUtc);
+        });
+
+        modelBuilder.Entity<UserNotification>(entity =>
+        {
+            entity.HasIndex(un => new { un.UserId, un.IsRead });
+            entity.HasIndex(un => new { un.NotificationId, un.UserId }).IsUnique();
+            entity.HasOne(un => un.Notification)
+                .WithMany(n => n.UserNotifications)
+                .HasForeignKey(un => un.NotificationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ClassSchedule>(entity =>
+        {
+            entity.Property(s => s.Section).HasMaxLength(20);
+            entity.Property(s => s.Room).HasMaxLength(80);
+            entity.Property(s => s.Notes).HasMaxLength(500);
+            entity.HasIndex(s => new { s.DayOfWeek, s.StartTime });
+            entity.HasOne(s => s.Course)
+                .WithMany()
+                .HasForeignKey(s => s.CourseId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(s => s.Batch)
+                .WithMany()
+                .HasForeignKey(s => s.CourseBatchId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(s => s.Teacher)
+                .WithMany()
+                .HasForeignKey(s => s.TeacherId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<ClassScheduleStudent>(entity =>
+        {
+            entity.HasIndex(cs => new { cs.ClassScheduleId, cs.StudentId }).IsUnique();
+            entity.HasOne(cs => cs.ClassSchedule)
+                .WithMany(s => s.ClassStudents)
+                .HasForeignKey(cs => cs.ClassScheduleId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(cs => cs.Student)
+                .WithMany()
+                .HasForeignKey(cs => cs.StudentId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
     }
 }

@@ -1,0 +1,206 @@
+@using System.Security.Claims
+@using ELearning.Domain.Enums
+@{
+    ViewData["Title"] = "Weekly Class Schedule";
+    ViewData["HideChrome"] = true;
+    ViewData["ActiveMenu"] = "Schedules";
+    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "Student";
+    var isAdmin = userRole == nameof(UserRole.Admin);
+    var isTeacher = userRole == nameof(UserRole.Teacher);
+    var isStudent = userRole == nameof(UserRole.Student);
+    var dashboardUrl = isAdmin
+        ? "/Admin/Dashboard"
+        : isTeacher
+            ? "/Teacher/Dashboard"
+            : "/Student/Dashboard";
+}
+
+<div class="app-shell">
+    @await Html.PartialAsync("_RoleSidebar")
+
+    <div class="app-main bg-slate-50 dark:bg-slate-950">
+        @await Html.PartialAsync("_DashboardTopbar")
+
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <a href="@dashboardUrl" class="ui-btn ui-btn-outline ui-btn-sm">&larr; Dashboard</a>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-900 dark:text-white mb-0">Weekly Class Schedule</h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-0">
+                            @if (isAdmin)
+                            {
+                                <span>Configure weekly class days, times, teachers, and assigned students. Changes notify students automatically.</span>
+                            }
+                            else if (isTeacher)
+                            {
+                                <span>View your weekly classes and update class times or rooms. Assigned students receive instant notifications.</span>
+                            }
+                            else
+                            {
+                                <span>Your weekly class timetable. Maintain at least 70% attendance in each course to remain eligible for examinations.</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="refreshScheduleBtn" class="ui-btn ui-btn-outline ui-btn-sm">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Refresh</span>
+                    </button>
+                    @if (isAdmin)
+                    {
+                        <button type="button" id="openAddScheduleBtn" class="ui-btn ui-btn-primary ui-btn-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Add Class Schedule</span>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div id="scheduleAlert"></div>
+
+            <!-- Filters & Day Tabs -->
+            <div class="ui-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5" id="dayFilterTabs">
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-primary" data-day="">All Days</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="0">Sunday</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="1">Monday</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="2">Tuesday</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="3">Wednesday</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="4">Thursday</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="5">Friday</button>
+                        <button type="button" class="day-tab ui-btn ui-btn-sm ui-btn-outline" data-day="6">Saturday</button>
+                    </div>
+                    <div class="w-full sm:w-64">
+                        <input type="text" id="scheduleSearchInput" class="ui-input text-xs" placeholder="Search course, teacher, batch, room..." />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule Grid -->
+            <div id="scheduleContainer" class="space-y-5">
+                <div class="ui-card p-8 text-center text-sm text-slate-500 dark:text-slate-400">Loading weekly class schedule...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create / Edit Schedule Modal -->
+<div id="scheduleModal" class="ui-modal-backdrop hidden" aria-hidden="true">
+    <div class="ui-modal-panel max-w-2xl w-full p-0 overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <div>
+                <h2 id="scheduleModalTitle" class="text-base font-bold text-slate-900 dark:text-white mb-0">Add Class Schedule</h2>
+                <p id="scheduleModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mb-0">Assigned students will be notified automatically.</p>
+            </div>
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-modal-close="#scheduleModal">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form id="scheduleForm" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+            <input type="hidden" id="schedId" />
+            <div id="scheduleModalError"></div>
+
+            <div id="adminScheduleFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Course <span class="text-rose-500">*</span></label>
+                    <select id="schedCourseId" class="ui-select text-sm" required></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Batch (Optional)</label>
+                    <select id="schedBatchId" class="ui-select text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Teacher <span class="text-rose-500">*</span></label>
+                    <select id="schedTeacherId" class="ui-select text-sm" required></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Section (Optional)</label>
+                    <input type="text" id="schedSection" class="ui-input text-sm" placeholder="e.g. A, Morning" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Day of Week <span class="text-rose-500">*</span></label>
+                    <select id="schedDayOfWeek" class="ui-select text-sm" required>
+                        <option value="0">Sunday</option>
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Start Time <span class="text-rose-500">*</span></label>
+                    <input type="time" id="schedStartTime" class="ui-input text-sm" required />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">End Time <span class="text-rose-500">*</span></label>
+                    <input type="time" id="schedEndTime" class="ui-input text-sm" required />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Room / Link</label>
+                    <input type="text" id="schedRoom" class="ui-input text-sm" placeholder="e.g. Room 302 or Zoom Link" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                    <input type="text" id="schedNotes" class="ui-input text-sm" placeholder="Optional class instructions..." />
+                </div>
+            </div>
+
+            <div id="adminStudentsSection" class="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-0">
+                            Assigned Students (<span id="selectedStudentsCount">0</span> selected)
+                        </label>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Select which students attend this class</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="selectBatchStudentsBtn" class="ui-btn ui-btn-outline ui-btn-xs">Match Batch/Section</button>
+                        <button type="button" id="selectAllStudentsBtn" class="ui-btn ui-btn-outline ui-btn-xs">Select Visible</button>
+                        <button type="button" id="clearStudentsBtn" class="ui-btn ui-btn-ghost ui-btn-xs">Clear</button>
+                    </div>
+                </div>
+                <input type="text" id="studentPickerSearch" class="ui-input text-xs" placeholder="Filter students by name, ID, batch, or section..." />
+                <div id="studentPickerList" class="max-h-48 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 bg-slate-50/50 dark:bg-slate-900/50"></div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" class="ui-btn ui-btn-outline ui-btn-sm" data-modal-close="#scheduleModal">Cancel</button>
+                <button type="submit" id="saveScheduleBtn" class="ui-btn ui-btn-primary ui-btn-sm">Save Schedule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Students Modal -->
+<div id="scheduleStudentsModal" class="ui-modal-backdrop hidden" aria-hidden="true">
+    <div class="ui-modal-panel max-w-lg w-full p-0 overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <div>
+                <h2 id="viewStudentsTitle" class="text-base font-bold text-slate-900 dark:text-white mb-0">Assigned Students</h2>
+                <p id="viewStudentsSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mb-0"></p>
+            </div>
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-modal-close="#scheduleStudentsModal">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <div id="viewStudentsList" class="p-5 max-h-96 overflow-y-auto space-y-2"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.__SCHEDULE_ROLE = "@userRole";
+    </script>
+    <script src="~/js/class-schedules.js" asp-append-version="true"></script>
+}
