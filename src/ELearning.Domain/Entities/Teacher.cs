@@ -14,6 +14,9 @@ public class Teacher
 
     public string? Department { get; set; }
 
+    public int? DepartmentId { get; set; }
+    public Department? DepartmentEntity { get; set; }
+
     public string? Designation { get; set; }
 
     public string? ImagePath { get; set; }
@@ -23,6 +26,13 @@ public class Teacher
     public string? Nationality { get; set; }
 
     public string? Country { get; set; }
+
+    public int? CountryId { get; set; }
+    public Country? CountryEntity { get; set; }
+
+    public DateOnly? DateOfBirth { get; set; }
+
+    public string? Gender { get; set; }
 
     public string? Specialization { get; set; }
 

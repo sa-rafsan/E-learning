@@ -37,6 +37,9 @@ public class Student
 
     public string? Country { get; set; }
 
+    public int? CountryId { get; set; }
+    public Country? CountryEntity { get; set; }
+
     public DateOnly? DateOfBirth { get; set; }
 
     public string? Gender { get; set; }

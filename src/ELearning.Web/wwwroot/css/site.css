@@ -252,3 +252,43 @@ body.dark-mode .dropdown-item {
 body.dark-mode .dropdown-item:hover {
   background-color: #334155;
 }
+
+.status-pill-btn {
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #334155;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.dark .status-pill-btn {
+    border-color: #334155;
+    background-color: #1e293b;
+    color: #cbd5e1;
+}
+
+.status-pill-btn.active-status {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.dark .status-pill-btn.active-status {
+    border-color: #3b82f6;
+    background-color: rgba(37, 99, 235, 0.2);
+    color: #93c5fd;
+}
+
+.status-pill-btn.inactive-status {
+    border-color: #f59e0b;
+    background-color: #fffbeb;
+    color: #b45309;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
+}
+
+.dark .status-pill-btn.inactive-status {
+    border-color: #f59e0b;
+    background-color: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+}

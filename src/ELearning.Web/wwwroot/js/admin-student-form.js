@@ -76,10 +76,27 @@ $(function () {
         });
     });
 
+    const deptReq = $.get("/api/admin/master-data/departments").done(function (items) {
+        const $sel = $("#studentDepartment");
+        $sel.find("option:not(:first)").remove();
+        (items || []).forEach(d => $sel.append(`<option value="${d.id}">${$("<div>").text(d.name).html()}</option>`));
+    });
+
+    const countryReq = $.get("/api/admin/master-data/countries").done(function (items) {
+        const $sel = $("#studentCountry");
+        $sel.find("option:not(:first)").remove();
+        (items || []).forEach(c => $sel.append(`<option value="${c.id}">${$("<div>").text(c.name).html()}</option>`));
+    });
+
     if (isEdit) {
-        $.get(`/api/admin/users/${userId}`).done(function (u) {
+        $.when(deptReq, countryReq, $.get(`/api/admin/users/${userId}`)).done(function (_d, _c, userRes) {
+            const u = userRes[0];
             $("#studentIdInput").val(u.studentId || "");
-            $("#studentDepartment").val(u.department || "");
+            $("#studentDepartment").val(u.departmentId ? String(u.departmentId) : "");
+            $("#studentCountry").val(u.countryId ? String(u.countryId) : "");
+            $("#studentDob").val(u.dateOfBirth ? String(u.dateOfBirth).substring(0, 10) : "");
+            $("#studentGender").val(u.gender || "");
+            $("#studentAddress").val(u.address || "");
             $("#studentFullName").val(u.fullName || "");
             $("#studentEmail").val(u.email || "");
             $("#studentPhone").val(u.phoneNumber || "");
@@ -105,9 +122,15 @@ $(function () {
             return;
         }
 
+        const deptIdVal = $("#studentDepartment").val();
+        const countryIdVal = $("#studentCountry").val();
         const payload = {
             studentId: ($("#studentIdInput").val() || "").trim(),
-            department: ($("#studentDepartment").val() || "").trim() || null,
+            departmentId: deptIdVal ? parseInt(deptIdVal, 10) : null,
+            countryId: countryIdVal ? parseInt(countryIdVal, 10) : null,
+            dateOfBirth: $("#studentDob").val() || null,
+            gender: ($("#studentGender").val() || "").trim() || null,
+            address: ($("#studentAddress").val() || "").trim() || null,
             fullName: ($("#studentFullName").val() || "").trim(),
             email: ($("#studentEmail").val() || "").trim(),
             phoneNumber: ($("#studentPhone").val() || "").trim(),

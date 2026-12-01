@@ -20,6 +20,16 @@ public sealed class UserResponseDto
 
     public string? Department { get; set; }
 
+    public int? DepartmentId { get; set; }
+
+    public int? CountryId { get; set; }
+
+    public DateOnly? DateOfBirth { get; set; }
+
+    public string? Gender { get; set; }
+
+    public string? Address { get; set; }
+
     public string? ImagePath { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }

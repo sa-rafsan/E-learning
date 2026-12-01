@@ -75,8 +75,26 @@ $(function () {
         });
     });
 
+    const deptReq = $.get("/api/admin/master-data/departments").done(function (items) {
+        const $sel = $("#teacherDepartment");
+        $sel.find("option:not(:first)").remove();
+        (items || []).forEach(d => $sel.append(`<option value="${d.id}">${$("<div>").text(d.name).html()}</option>`));
+    });
+
+    const countryReq = $.get("/api/admin/master-data/countries").done(function (items) {
+        const $sel = $("#teacherCountry");
+        $sel.find("option:not(:first)").remove();
+        (items || []).forEach(c => $sel.append(`<option value="${c.id}">${$("<div>").text(c.name).html()}</option>`));
+    });
+
     if (isEdit) {
-        $.get(`/api/admin/users/${userId}`).done(function (u) {
+        $.when(deptReq, countryReq, $.get(`/api/admin/users/${userId}`)).done(function (_d, _c, userRes) {
+            const u = userRes[0];
+            $("#teacherDepartment").val(u.departmentId ? String(u.departmentId) : "");
+            $("#teacherCountry").val(u.countryId ? String(u.countryId) : "");
+            $("#teacherDob").val(u.dateOfBirth ? String(u.dateOfBirth).substring(0, 10) : "");
+            $("#teacherGender").val(u.gender || "");
+            $("#teacherAddress").val(u.address || "");
             $("#teacherFullName").val(u.fullName || "");
             $("#teacherEmail").val(u.email || "");
             $("#teacherPhone").val(u.phoneNumber || "");
@@ -100,10 +118,17 @@ $(function () {
             return;
         }
 
+        const deptIdVal = $("#teacherDepartment").val();
+        const countryIdVal = $("#teacherCountry").val();
         const payload = {
             fullName: ($("#teacherFullName").val() || "").trim(),
             email: ($("#teacherEmail").val() || "").trim(),
             phoneNumber: ($("#teacherPhone").val() || "").trim() || null,
+            departmentId: deptIdVal ? parseInt(deptIdVal, 10) : null,
+            countryId: countryIdVal ? parseInt(countryIdVal, 10) : null,
+            dateOfBirth: $("#teacherDob").val() || null,
+            gender: ($("#teacherGender").val() || "").trim() || null,
+            address: ($("#teacherAddress").val() || "").trim() || null,
             status: parseInt($("#teacherStatus").val(), 10),
             imagePath: ($("#teacherImagePath").val() || "").trim() || null
         };

@@ -169,6 +169,7 @@ using (var scope = app.Services.CreateScope())
     await AdminDataSeeder.SeedAsync(dbContext, userManager, roleManager, adminOptions, logger);
     await UserDataSeeder.SeedAsync(dbContext, userManager, logger);
     await CourseDataSeeder.SeedAsync(dbContext);
+    await CountryDataSeeder.SeedAsync(dbContext);
 }
 
 app.Run();

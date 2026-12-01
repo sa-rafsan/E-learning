@@ -16,6 +16,17 @@ public sealed class AdminMasterDataController(ApplicationDbContext db) : Control
     public sealed record MasterSectionRequest(string Name);
     public sealed record SemesterRequest(string Name);
 
+    [HttpGet("countries")]
+    public async Task<IActionResult> GetCountries(CancellationToken cancellationToken)
+    {
+        var items = await db.Countries
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.Name)
+            .Select(c => new { c.Id, c.Name, c.Code })
+            .ToListAsync(cancellationToken);
+        return Ok(items);
+    }
+
     [HttpGet("departments")]
     public async Task<IActionResult> GetDepartments(CancellationToken cancellationToken)
     {

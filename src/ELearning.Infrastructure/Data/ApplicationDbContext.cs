@@ -47,6 +47,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Country> Countries => Set<Country>();
     public DbSet<MasterBatch> MasterBatches => Set<MasterBatch>();
     public DbSet<MasterSection> MasterSections => Set<MasterSection>();
     public DbSet<Semester> Semesters => Set<Semester>();
@@ -159,6 +160,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<Country>(entity =>
+        {
+            entity.Property(c => c.Name).HasMaxLength(120).IsRequired();
+            entity.Property(c => c.Code).HasMaxLength(8).IsRequired();
+            entity.HasIndex(c => c.Code).IsUnique();
+            entity.HasIndex(c => c.Name).IsUnique();
+        });
+
         modelBuilder.Entity<Teacher>(entity =>
         {
             entity.Property(teacher => teacher.FullName).HasMaxLength(120).IsRequired();
@@ -167,8 +176,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(teacher => teacher.Department).HasMaxLength(120);
             entity.Property(teacher => teacher.Designation).HasMaxLength(120);
             entity.Property(teacher => teacher.ImagePath).HasMaxLength(500);
+            entity.Property(teacher => teacher.Gender).HasMaxLength(32);
             entity.HasIndex(teacher => teacher.UserId).IsUnique();
             entity.HasIndex(teacher => teacher.Email).IsUnique();
+            entity.HasOne(teacher => teacher.DepartmentEntity)
+                .WithMany()
+                .HasForeignKey(teacher => teacher.DepartmentId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(teacher => teacher.CountryEntity)
+                .WithMany()
+                .HasForeignKey(teacher => teacher.CountryId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Student>(entity =>
@@ -184,6 +202,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasIndex(student => student.UserId).IsUnique();
             entity.HasIndex(student => student.StudentId).IsUnique();
             entity.HasIndex(student => student.Email).IsUnique();
+            entity.HasOne(student => student.CountryEntity)
+                .WithMany()
+                .HasForeignKey(student => student.CountryId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AttendanceSession>(entity =>
