@@ -68,10 +68,10 @@ $(function () {
 
         $btn.prop("disabled", isLoading);
         if (isLoading) {
-            $spinner.removeClass("d-none");
+            $spinner.removeClass("hidden d-none");
             $text.text("Signing in...");
         } else {
-            $spinner.addClass("d-none");
+            $spinner.addClass("hidden").removeClass("d-none");
             $text.text("Sign In to Dashboard");
         }
     }
@@ -87,7 +87,7 @@ $(function () {
                 if (creds && creds.email && creds.password) {
                     $("#loginEmail").val(creds.email).trigger("input");
                     $("#loginPassword").val(creds.password).trigger("input");
-                    $("#loginErrorAlert").addClass("d-none").text("");
+                    $("#loginErrorAlert").addClass("hidden").removeClass("d-none").text("");
                 }
             });
     });
@@ -105,7 +105,7 @@ $(function () {
 
     $("#loginForm").on("submit", function (e) {
         e.preventDefault();
-        $("#loginErrorAlert").addClass("d-none").text("");
+        $("#loginErrorAlert").addClass("hidden").removeClass("d-none").text("");
 
         const isRoleValid = validateRole();
         const isEmailValid = validateEmail();
@@ -139,7 +139,7 @@ $(function () {
                     ? resp.message
                     : "Unable to sign in. Please check your credentials and try again.";
 
-                $("#loginErrorAlert").removeClass("d-none").text(message);
+                $("#loginErrorAlert").removeClass("hidden d-none").text(message);
             }
         });
     });

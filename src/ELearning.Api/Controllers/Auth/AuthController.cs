@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ELearning.Web.Controllers.Api;
+namespace ELearning.Api.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth")]

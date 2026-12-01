@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ELearning.Application\ELearning.Application.csproj" />
     <ProjectReference Include="..\ELearning.Infrastructure\ELearning.Infrastructure.csproj" />
+    <ProjectReference Include="..\ELearning.Api\ELearning.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>

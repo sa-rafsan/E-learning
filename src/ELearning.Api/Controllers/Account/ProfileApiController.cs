@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace ELearning.Web.Controllers.Api;
+namespace ELearning.Api.Controllers.Account;
 
 [ApiController]
 [Authorize]

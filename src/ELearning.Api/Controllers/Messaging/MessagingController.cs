@@ -6,7 +6,7 @@ using ELearning.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ELearning.Web.Controllers.Api;
+namespace ELearning.Api.Controllers.Messaging;
 
 [ApiController]
 [Authorize]

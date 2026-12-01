@@ -2,7 +2,7 @@ using ELearning.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ELearning.Web.Controllers.Api;
+namespace ELearning.Api.Controllers.Uploads;
 
 [ApiController]
 [Authorize(Roles = nameof(UserRole.Admin))]

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace ELearning.Web.Controllers.Api;
+namespace ELearning.Api.Controllers.Courses;
 
 [ApiController]
 [Authorize]
@@ -254,7 +254,7 @@ public sealed class CourseWorkspaceController(
             currentTeacherId = teacher?.Id;
         }
 
-        var teachers = new Dictionary<int, Teacher>();
+        var teachers = new Dictionary<int, ELearning.Domain.Entities.Teacher>();
         if (course.Teacher is not null) teachers[course.Teacher.Id] = course.Teacher;
         foreach (var bt in course.Batches.SelectMany(b => b.BatchTeachers))
         {

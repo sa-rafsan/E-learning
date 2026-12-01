@@ -63,6 +63,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<ClassSchedule> ClassSchedules => Set<ClassSchedule>();
     public DbSet<ClassScheduleStudent> ClassScheduleStudents => Set<ClassScheduleStudent>();
+    public DbSet<AiChatMessage> AiChatMessages => Set<AiChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -575,6 +576,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithMany()
                 .HasForeignKey(cs => cs.StudentId)
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<AiChatMessage>(entity =>
+        {
+            entity.Property(m => m.Role).HasMaxLength(20).IsRequired();
+            entity.Property(m => m.Content).HasMaxLength(4000).IsRequired();
+            entity.Property(m => m.PredictedIntent).HasMaxLength(64);
+            entity.HasIndex(m => new { m.UserId, m.CreatedAtUtc });
         });
     }
 }

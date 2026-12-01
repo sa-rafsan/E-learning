@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace ELearning.Web.Controllers.Api;
+namespace ELearning.Api.Controllers.Admin;
 
 [ApiController]
 [Authorize(Roles = nameof(UserRole.Admin))]

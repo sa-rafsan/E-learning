@@ -76,9 +76,11 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @if (isAuthenticated)
     {
+        @await Html.PartialAsync("_AiChatWidget")
         <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
         <script src="~/js/notifications-client.js" asp-append-version="true"></script>
         <script src="~/js/topbar.js" asp-append-version="true"></script>
+        <script src="~/js/ai-chat-widget.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

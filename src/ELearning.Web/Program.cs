@@ -18,7 +18,15 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .AddApplicationPart(typeof(ELearning.Api.Controllers.Ai.AiChatController).Assembly);
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<ELearning.Api.Services.AiIntentMlService>();
+builder.Services.AddSingleton<ELearning.Api.Services.PythonAiReasonerService>();
+builder.Services.AddChatClient(sp => new ELearning.Api.Services.ELearningAiChatClient(
+    sp.GetRequiredService<IServiceScopeFactory>(),
+    sp.GetRequiredService<ELearning.Api.Services.AiIntentMlService>(),
+    sp.GetRequiredService<ELearning.Api.Services.PythonAiReasonerService>()));
 
 builder.Services.Configure<AdminSettings>(builder.Configuration.GetSection(AdminSettings.SectionName));
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
@@ -26,7 +34,9 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSett
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("The DefaultConnection connection string is not configured.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(connectionString)
+        .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
 
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>

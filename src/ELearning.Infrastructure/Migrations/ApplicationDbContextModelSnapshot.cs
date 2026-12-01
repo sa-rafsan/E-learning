@@ -135,6 +135,41 @@ namespace ELearning.Infrastructure.Migrations
                     b.ToTable("ActivitySubmissions");
                 });
 
+            modelBuilder.Entity("ELearning.Domain.Entities.AiChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PredictedIntent")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.ToTable("AiChatMessages");
+                });
+
             modelBuilder.Entity("ELearning.Domain.Entities.AttendanceRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -331,6 +366,38 @@ namespace ELearning.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("ClassScheduleStudents");
+                });
+
+            modelBuilder.Entity("ELearning.Domain.Entities.Country", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Countries");
                 });
 
             modelBuilder.Entity("ELearning.Domain.Entities.Course", b =>
@@ -1164,6 +1231,9 @@ namespace ELearning.Infrastructure.Migrations
                     b.Property<string>("Country")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("CountryId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -1226,6 +1296,8 @@ namespace ELearning.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CountryId");
 
                     b.HasIndex("DepartmentId");
 
@@ -1290,12 +1362,21 @@ namespace ELearning.Infrastructure.Migrations
                     b.Property<string>("Country")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("CountryId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
 
                     b.Property<string>("Department")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Designation")
                         .HasMaxLength(120)
@@ -1310,6 +1391,10 @@ namespace ELearning.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("ImagePath")
                         .HasMaxLength(500)
@@ -1338,6 +1423,10 @@ namespace ELearning.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CountryId");
+
+                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -2136,6 +2225,11 @@ namespace ELearning.Infrastructure.Migrations
 
             modelBuilder.Entity("ELearning.Domain.Entities.Student", b =>
                 {
+                    b.HasOne("ELearning.Domain.Entities.Country", "CountryEntity")
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ELearning.Domain.Entities.Department", "DepartmentEntity")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
@@ -2155,6 +2249,8 @@ namespace ELearning.Infrastructure.Migrations
                         .HasForeignKey("ELearning.Domain.Entities.Student", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CountryEntity");
 
                     b.Navigation("DepartmentEntity");
 
@@ -2176,11 +2272,25 @@ namespace ELearning.Infrastructure.Migrations
 
             modelBuilder.Entity("ELearning.Domain.Entities.Teacher", b =>
                 {
+                    b.HasOne("ELearning.Domain.Entities.Country", "CountryEntity")
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ELearning.Domain.Entities.Department", "DepartmentEntity")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ELearning.Infrastructure.Identity.ApplicationUser", null)
                         .WithOne("TeacherProfile")
                         .HasForeignKey("ELearning.Domain.Entities.Teacher", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CountryEntity");
+
+                    b.Navigation("DepartmentEntity");
                 });
 
             modelBuilder.Entity("ELearning.Domain.Entities.TeacherQualification", b =>
