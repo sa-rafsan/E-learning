@@ -28,7 +28,8 @@ public sealed class ClassSchedulesController(
         string? Room,
         string? Notes,
         List<int>? StudentIds,
-        int? MasterBatchId = null);
+        int? MasterBatchId = null,
+        List<DayOfWeek>? DaysOfWeek = null);
 
     [HttpGet]
     public async Task<IActionResult> GetSchedules(CancellationToken cancellationToken)
@@ -133,6 +134,7 @@ public sealed class ClassSchedulesController(
 
         var rawCourseBatches = await dbContext.CourseBatches.AsNoTracking()
             .Include(b => b.MasterBatch)
+            .Include(b => b.BatchTeachers)
             .Include(b => b.BatchSections)
                 .ThenInclude(bs => bs.MasterSection)
             .Where(b => b.Status == BatchStatus.Active)
@@ -185,6 +187,9 @@ public sealed class ClassSchedulesController(
                 b.MasterBatchId,
                 b.BatchName,
                 b.BatchCode,
+                teacherId = b.BatchTeachers
+                    .Select(bt => (int?)bt.TeacherId)
+                    .FirstOrDefault(),
                 sections = linkedSecs.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
             };
         }).ToList();
@@ -247,46 +252,68 @@ public sealed class ClassSchedulesController(
 
         var resolvedBatchId = await ResolveOrCreateCourseBatchIdAsync(req.CourseId, req.CourseBatchId, req.MasterBatchId, cancellationToken);
 
-        var now = DateTime.UtcNow;
-        var schedule = new ClassSchedule
-        {
-            CourseId = req.CourseId,
-            CourseBatchId = resolvedBatchId,
-            TeacherId = req.TeacherId ?? course.TeacherId,
-            DayOfWeek = req.DayOfWeek,
-            StartTime = start,
-            EndTime = end,
-            Section = string.IsNullOrWhiteSpace(req.Section) ? null : req.Section.Trim().ToUpperInvariant(),
-            Room = string.IsNullOrWhiteSpace(req.Room) ? null : req.Room.Trim(),
-            Notes = string.IsNullOrWhiteSpace(req.Notes) ? null : req.Notes.Trim(),
-            IsActive = true,
-            CreatedByUserId = userId.Value,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now
-        };
+        var daysToCreate = (req.DaysOfWeek is { Count: > 0 } ? req.DaysOfWeek : [req.DayOfWeek])
+            .Distinct()
+            .ToList();
 
-        var studentIds = await ResolveClassStudentIdsAsync(req.CourseId, resolvedBatchId, schedule.Section, req.StudentIds, cancellationToken);
-        foreach (var sid in studentIds)
+        var now = DateTime.UtcNow;
+        var normalizedSection = string.IsNullOrWhiteSpace(req.Section) ? null : req.Section.Trim().ToUpperInvariant();
+        var studentIds = await ResolveClassStudentIdsAsync(req.CourseId, resolvedBatchId, normalizedSection, req.StudentIds, cancellationToken);
+
+        var createdSchedules = new List<ClassSchedule>(daysToCreate.Count);
+        foreach (var day in daysToCreate)
         {
-            schedule.ClassStudents.Add(new ClassScheduleStudent
+            var schedule = new ClassSchedule
             {
-                StudentId = sid,
-                AssignedAtUtc = now
-            });
+                CourseId = req.CourseId,
+                CourseBatchId = resolvedBatchId,
+                TeacherId = req.TeacherId ?? course.TeacherId,
+                DayOfWeek = day,
+                StartTime = start,
+                EndTime = end,
+                Section = normalizedSection,
+                Room = string.IsNullOrWhiteSpace(req.Room) ? null : req.Room.Trim(),
+                Notes = string.IsNullOrWhiteSpace(req.Notes) ? null : req.Notes.Trim(),
+                IsActive = true,
+                CreatedByUserId = userId.Value,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+
+            foreach (var sid in studentIds)
+            {
+                schedule.ClassStudents.Add(new ClassScheduleStudent
+                {
+                    StudentId = sid,
+                    AssignedAtUtc = now
+                });
+            }
+
+            createdSchedules.Add(schedule);
         }
 
-        await dbContext.ClassSchedules.AddAsync(schedule, cancellationToken);
+        await dbContext.ClassSchedules.AddRangeAsync(createdSchedules, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        await NotifyClassStudentsAsync(
-            userId.Value,
-            schedule,
-            course.Title,
-            studentIds,
-            isUpdate: false,
-            cancellationToken);
+        foreach (var schedule in createdSchedules)
+        {
+            await NotifyClassStudentsAsync(
+                userId.Value,
+                schedule,
+                course.Title,
+                studentIds,
+                isUpdate: false,
+                cancellationToken);
+        }
 
-        return StatusCode(201, new { schedule.Id, message = "Class schedule created and students notified." });
+        return StatusCode(201, new
+        {
+            id = createdSchedules[0].Id,
+            count = createdSchedules.Count,
+            message = createdSchedules.Count > 1
+                ? $"{createdSchedules.Count} class schedules created and students notified."
+                : "Class schedule created and students notified."
+        });
     }
 
     [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Teacher)}")]

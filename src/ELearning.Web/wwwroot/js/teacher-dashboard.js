@@ -217,13 +217,189 @@ $(function () {
         }
     }
 
+    let courseChartInstances = [];
+    let activityChartInstance = null;
+
+    function isWithinCourseDates(dateStr, course) {
+        if (!dateStr || !course) return true;
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return true;
+        if (course.startDate) {
+            const s = new Date(course.startDate);
+            if (!isNaN(s.getTime()) && d < s) return false;
+        }
+        if (course.endDate) {
+            const e = new Date(course.endDate);
+            if (!isNaN(e.getTime())) {
+                e.setHours(23, 59, 59, 999);
+                if (d > e) return false;
+            }
+        }
+        return true;
+    }
+
+    function openCourseDetailModal(courseId) {
+        const course = (dashboardData.courses || []).find(c => c.id === courseId);
+        if (!course) return;
+
+        const students = (dashboardData.enrolledStudents || []).filter(e => e.courseId === courseId);
+        const batches = [...new Set(students.map(s => s.batchName).filter(Boolean))];
+        const sections = [...new Set(students.map(s => s.section).filter(Boolean))];
+
+        $("#courseDetailModalTitle").text(`${course.courseCode || ""} - ${course.title}`);
+        const dateRange = (course.startDate || course.endDate)
+            ? `${course.startDate ? String(course.startDate).substring(0, 10) : "N/A"} to ${course.endDate ? String(course.endDate).substring(0, 10) : "N/A"}`
+            : "No date range set";
+        $("#courseDetailModalSubtitle").text(`${students.length} enrolled • ${batches.length} batch(es) • ${sections.length} section(s) • ${dateRange}`);
+
+        const rows = students.map(s => `
+            <tr>
+                <td class="px-3 py-2 text-xs font-mono text-slate-600 dark:text-slate-300">${escapeHtml(s.studentCode || "")}</td>
+                <td class="px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(s.studentName || "")}</td>
+                <td class="px-3 py-2 text-xs text-slate-500">${escapeHtml(s.batchName || "—")}</td>
+                <td class="px-3 py-2 text-xs text-slate-500">${escapeHtml(s.section || "—")}</td>
+            </tr>`).join("");
+
+        $("#courseDetailModalBody").html(`
+            <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700">
+                        <tr>
+                            <th class="px-3 py-2 text-[11px] font-semibold text-slate-500 uppercase">Student ID</th>
+                            <th class="px-3 py-2 text-[11px] font-semibold text-slate-500 uppercase">Name</th>
+                            <th class="px-3 py-2 text-[11px] font-semibold text-slate-500 uppercase">Batch</th>
+                            <th class="px-3 py-2 text-[11px] font-semibold text-slate-500 uppercase">Section</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        ${rows || '<tr><td colspan="4" class="px-3 py-6 text-center text-xs text-slate-400">No enrolled students found.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>`);
+
+        if (window.UIModal) window.UIModal.getOrCreateInstance("#courseDetailChartModal")?.show();
+    }
+
+    function renderCourseCharts() {
+        courseChartInstances.forEach(c => c.destroy());
+        courseChartInstances = [];
+
+        const courses = dashboardData.courses || [];
+        const $grid = $("#teacherCourseChartsGrid");
+        if (!courses.length) {
+            $grid.html('<div class="py-8 text-center text-xs text-slate-400 col-span-full">No assigned courses found.</div>');
+            return;
+        }
+
+        $grid.html(courses.map(c => {
+            const students = (dashboardData.enrolledStudents || []).filter(e => e.courseId === c.id);
+            const batchCount = new Set(students.map(s => s.batchName).filter(Boolean)).size || (c.batchCount || 0);
+            const sectionCount = new Set(students.map(s => s.section).filter(Boolean)).size;
+            return `
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer hover:border-indigo-400 transition-colors js-course-chart-card" data-course-id="${c.id}">
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(c.courseCode || "")} - ${escapeHtml(c.title)}</div>
+                <div class="text-[11px] text-slate-500 mb-3">${students.length} Students • ${batchCount} Batches • ${sectionCount} Sections</div>
+                <div class="relative mx-auto" style="height: 180px; max-width: 220px;">
+                    <canvas id="courseCircleChart_${c.id}"></canvas>
+                </div>
+            </div>`;
+        }).join(""));
+
+        if (typeof Chart === "undefined") return;
+
+        courses.forEach(c => {
+            const students = (dashboardData.enrolledStudents || []).filter(e => e.courseId === c.id);
+            const batchCount = new Set(students.map(s => s.batchName).filter(Boolean)).size || (c.batchCount || 0);
+            const sectionCount = new Set(students.map(s => s.section).filter(Boolean)).size;
+            const ctx = document.getElementById(`courseCircleChart_${c.id}`);
+            if (!ctx) return;
+
+            const chart = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                    labels: ["Enrolled Students", "Batches", "Sections"],
+                    datasets: [{
+                        data: [students.length, batchCount, sectionCount],
+                        backgroundColor: ["#6366f1", "#10b981", "#f59e0b"],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } }
+                    },
+                    onClick: function () { openCourseDetailModal(c.id); }
+                }
+            });
+            courseChartInstances.push(chart);
+        });
+    }
+
+    function renderActivityChart() {
+        if (activityChartInstance) {
+            activityChartInstance.destroy();
+            activityChartInstance = null;
+        }
+        if (typeof Chart === "undefined") return;
+
+        const filterCourseId = $("#activityChartCourseFilter").val();
+        const courses = (dashboardData.courses || []).filter(c => !filterCourseId || String(c.id) === String(filterCourseId));
+        const courseMap = new Map(courses.map(c => [c.id, c]));
+
+        const labels = courses.map(c => c.courseCode || c.title);
+        const assignmentCounts = courses.map(c =>
+            (dashboardData.submissions || []).filter(s =>
+                s.courseId === c.id &&
+                (s.type || "").toLowerCase() === "assignment" &&
+                isWithinCourseDates(s.submittedAtUtc || s.createdAtUtc, c)
+            ).length
+        );
+        const forumCounts = courses.map(c =>
+            (dashboardData.forumPosts || []).filter(f =>
+                f.courseId === c.id &&
+                isWithinCourseDates(f.createdAtUtc, c)
+            ).length
+        );
+
+        const ctx = document.getElementById("teacherActivityChart");
+        if (!ctx) return;
+
+        activityChartInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [
+                    { label: "Assignment Submissions", data: assignmentCounts, backgroundColor: "#6366f1", borderRadius: 6 },
+                    { label: "Forum Posts", data: forumCounts, backgroundColor: "#10b981", borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                onClick: function (_evt, elements) {
+                    if (elements && elements.length > 0) {
+                        const course = courses[elements[0].index];
+                        if (course) openCourseDetailModal(course.id);
+                    }
+                }
+            }
+        });
+    }
+
     function loadTeacherDashboard() {
         $.get("/api/teacher/dashboard/overview")
             .done(function (data) {
                 dashboardData = data;
                 renderKpis(data);
                 populateCourseFilters(data.courses || []);
-                renderEnrolledStudents();
+                const $actFilter = $("#activityChartCourseFilter");
+                $actFilter.find("option:not(:first)").remove();
+                (data.courses || []).forEach(c => $actFilter.append(`<option value="${c.id}">${escapeHtml(c.courseCode || "")} - ${escapeHtml(c.title)}</option>`));
+                renderCourseCharts();
+                renderActivityChart();
                 renderSubmissionsAndForum();
             })
             .fail(function (xhr) {
@@ -231,7 +407,11 @@ $(function () {
             });
     }
 
-    $("#enrolledCourseFilter, #enrolledSearchInput").on("change keyup", renderEnrolledStudents);
+    $(document).on("click", ".js-course-chart-card", function () {
+        const courseId = parseInt($(this).data("course-id"), 10);
+        if (courseId) openCourseDetailModal(courseId);
+    });
+    $("#activityChartCourseFilter").on("change", renderActivityChart);
     $("#submissionCourseFilter, #submissionSearchInput").on("change keyup", renderSubmissionsAndForum);
 
     $("[data-sub-type]").on("click", function () {

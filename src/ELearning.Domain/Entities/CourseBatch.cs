@@ -11,6 +11,9 @@ public class CourseBatch
     public int? MasterBatchId { get; set; }
     public MasterBatch? MasterBatch { get; set; }
 
+    public int? SemesterId { get; set; }
+    public Semester? Semester { get; set; }
+
     public string BatchName { get; set; } = string.Empty;
 
     public string BatchCode { get; set; } = string.Empty;

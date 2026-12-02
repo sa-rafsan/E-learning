@@ -254,6 +254,13 @@ public sealed class CourseWorkspaceController(
             currentTeacherId = teacher?.Id;
         }
 
+        var currentTeacherBatchIds = currentTeacherId.HasValue
+            ? course.Batches
+                .Where(b => b.BatchTeachers.Any(bt => bt.TeacherId == currentTeacherId.Value))
+                .Select(b => b.Id)
+                .ToHashSet()
+            : new HashSet<int>();
+
         var teachers = new Dictionary<int, ELearning.Domain.Entities.Teacher>();
         if (course.Teacher is not null) teachers[course.Teacher.Id] = course.Teacher;
         foreach (var bt in course.Batches.SelectMany(b => b.BatchTeachers))
@@ -315,7 +322,8 @@ public sealed class CourseWorkspaceController(
                         id = e.StudentId,
                         studentId = e.Student?.StudentId ?? string.Empty,
                         fullName = e.Student?.FullName ?? string.Empty,
-                        email = e.Student?.Email ?? string.Empty
+                        email = e.Student?.Email ?? string.Empty,
+                        section = e.Student?.Section ?? string.Empty
                     })
                 })
             },
@@ -338,7 +346,9 @@ public sealed class CourseWorkspaceController(
                         t.Description,
                         t.Order
                     }),
-                    materials = w.Materials.Select(m => new
+                    materials = w.Materials
+                        .Where(_ => !currentTeacherId.HasValue || !w.AssignedTeacherId.HasValue || w.AssignedTeacherId == currentTeacherId.Value)
+                        .Select(m => new
                     {
                         m.Id,
                         m.Title,
@@ -348,9 +358,12 @@ public sealed class CourseWorkspaceController(
                         m.UploadedAtUtc
                     }),
                     activities = w.Activities
-                        .Where(a => currentStudentId == null ||
-                                    (a.Status != ActivityStatus.Draft &&
-                                     (a.CourseBatchId == null || currentStudentBatchId == null || a.CourseBatchId == currentStudentBatchId)))
+                        .Where(a =>
+                            (currentStudentId == null ||
+                             (a.Status != ActivityStatus.Draft &&
+                              (a.CourseBatchId == null || currentStudentBatchId == null || a.CourseBatchId == currentStudentBatchId))) &&
+                            (!currentTeacherId.HasValue ||
+                             (a.CourseBatchId.HasValue && currentTeacherBatchIds.Contains(a.CourseBatchId.Value))))
                         .OrderBy(a => a.StartAtUtc)
                         .Select(a =>
                         {
@@ -530,6 +543,133 @@ public sealed class CourseWorkspaceController(
         await dbContext.WeekActivities.AddAsync(activity, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         return StatusCode(201, new { activity.Id, activity.Title, type = activity.Type.ToString() });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Teacher)}")]
+    [HttpPut("topics/{topicId:int}")]
+    public async Task<IActionResult> UpdateTopic(int topicId, [FromBody] CreateWeekTopicDto dto, CancellationToken cancellationToken)
+    {
+        var topic = await dbContext.WeekTopics.SingleOrDefaultAsync(t => t.Id == topicId, cancellationToken);
+        if (topic is null) return NotFound(new { message = "Topic not found." });
+        if (string.IsNullOrWhiteSpace(dto.Title)) return BadRequest(new { message = "Title is required." });
+
+        topic.Title = dto.Title.Trim();
+        topic.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+        topic.Order = dto.Order > 0 ? dto.Order : topic.Order;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { topic.Id, message = "Topic updated." });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Teacher)}")]
+    [HttpPut("materials/{materialId:int}")]
+    public async Task<IActionResult> UpdateMaterial(int materialId, [FromBody] CreateWeekMaterialDto dto, CancellationToken cancellationToken)
+    {
+        var mat = await dbContext.WeekMaterials.SingleOrDefaultAsync(m => m.Id == materialId, cancellationToken);
+        if (mat is null) return NotFound(new { message = "Material not found." });
+        if (string.IsNullOrWhiteSpace(dto.Title)) return BadRequest(new { message = "Title is required." });
+
+        mat.Title = dto.Title.Trim();
+        mat.MaterialType = dto.MaterialType;
+        mat.ExternalUrl = string.IsNullOrWhiteSpace(dto.ExternalUrl) ? null : dto.ExternalUrl.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.FilePath)) mat.FilePath = dto.FilePath.Trim();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { mat.Id, message = "Material updated." });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Teacher)}")]
+    [HttpDelete("materials/{materialId:int}")]
+    public async Task<IActionResult> DeleteMaterial(int materialId, CancellationToken cancellationToken)
+    {
+        var mat = await dbContext.WeekMaterials.SingleOrDefaultAsync(m => m.Id == materialId, cancellationToken);
+        if (mat is null) return NotFound(new { message = "Material not found." });
+
+        dbContext.WeekMaterials.Remove(mat);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { message = "Material deleted." });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Teacher)}")]
+    [HttpPut("activities/{activityId:int}")]
+    public async Task<IActionResult> UpdateActivity(
+        int activityId,
+        [FromBody] CreateWeekActivityDto dto,
+        CancellationToken cancellationToken)
+    {
+        var activity = await dbContext.WeekActivities
+            .Include(a => a.Submissions)
+            .Include(a => a.Questions)
+            .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken);
+        if (activity is null) return NotFound(new { message = "Activity not found." });
+
+        if (string.IsNullOrWhiteSpace(dto.Title))
+        {
+            return BadRequest(new { message = "Title is required." });
+        }
+
+        activity.Type = dto.Type;
+        activity.Title = dto.Title.Trim();
+        activity.Instructions = string.IsNullOrWhiteSpace(dto.Instructions) ? null : dto.Instructions.Trim();
+        activity.CourseBatchId = dto.CourseBatchId;
+        activity.Status = dto.Status;
+        activity.StartAtUtc = dto.StartAtUtc;
+        activity.EndAtUtc = dto.EndAtUtc;
+        activity.SubmissionDeadlineUtc = dto.SubmissionDeadlineUtc;
+        activity.MaxMarks = dto.MaxMarks;
+        activity.TimeLimitMinutes = dto.TimeLimitMinutes;
+        activity.AllowLateSubmission = dto.AllowLateSubmission;
+        if (!string.IsNullOrWhiteSpace(dto.AttachmentPath))
+        {
+            activity.AttachmentPath = dto.AttachmentPath.Trim();
+        }
+
+        if (activity.Submissions.Count == 0 && dto.Questions is not null)
+        {
+            dbContext.ActivityQuestions.RemoveRange(activity.Questions);
+            foreach (var q in dto.Questions.Where(q => !string.IsNullOrWhiteSpace(q.QuestionText)))
+            {
+                activity.Questions.Add(new ActivityQuestion
+                {
+                    QuestionText = q.QuestionText.Trim(),
+                    Type = q.Type,
+                    Marks = q.Marks,
+                    OptionA = q.OptionA,
+                    OptionB = q.OptionB,
+                    OptionC = q.OptionC,
+                    OptionD = q.OptionD,
+                    CorrectOption = q.CorrectOption
+                });
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { activity.Id, message = "Activity updated." });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Teacher)}")]
+    [HttpDelete("activities/{activityId:int}")]
+    public async Task<IActionResult> DeleteActivity(int activityId, CancellationToken cancellationToken)
+    {
+        var activity = await dbContext.WeekActivities
+            .Include(a => a.Submissions)
+            .Include(a => a.ForumPosts)
+            .Include(a => a.Questions)
+            .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken);
+
+        if (activity is null) return NotFound(new { message = "Activity not found." });
+
+        if (activity.Submissions.Count > 0 || activity.ForumPosts.Count > 0)
+        {
+            return BadRequest(new { message = "Cannot delete this activity because students have already attended or submitted." });
+        }
+
+        if (activity.Questions.Count > 0)
+        {
+            dbContext.ActivityQuestions.RemoveRange(activity.Questions);
+        }
+
+        dbContext.WeekActivities.Remove(activity);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { message = "Activity deleted." });
     }
 
     [HttpGet("activities/{activityId:int}")]

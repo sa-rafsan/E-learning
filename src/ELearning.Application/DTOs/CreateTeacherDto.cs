@@ -10,6 +10,16 @@ public sealed class CreateTeacherDto
 
     public string? PhoneNumber { get; set; }
 
+    public int? DepartmentId { get; set; }
+
+    public int? CountryId { get; set; }
+
+    public DateOnly? DateOfBirth { get; set; }
+
+    public string? Gender { get; set; }
+
+    public string? Address { get; set; }
+
     public string Password { get; set; } = string.Empty;
 
     public string ConfirmPassword { get; set; } = string.Empty;

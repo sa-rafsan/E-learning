@@ -74,18 +74,27 @@ public sealed class AdminBatchesController(ApplicationDbContext dbContext) : Con
         }
 
         var code = dto.BatchCode.Trim().ToUpperInvariant();
-        var duplicate = await dbContext.CourseBatches
+        var duplicateCode = await dbContext.CourseBatches
             .AnyAsync(b => b.CourseId == dto.CourseId && b.BatchCode == code, cancellationToken);
-        if (duplicate)
+        if (duplicateCode)
         {
             return Conflict(new { message = $"Batch code '{code}' already exists for this course." });
+        }
+
+        var name = dto.BatchName.Trim();
+        var duplicateName = await dbContext.CourseBatches
+            .AnyAsync(b => b.CourseId == dto.CourseId && b.BatchName.ToLower() == name.ToLower(), cancellationToken);
+        if (duplicateName)
+        {
+            return Conflict(new { message = $"Batch name '{name}' already exists for this course." });
         }
 
         var batch = new CourseBatch
         {
             CourseId = dto.CourseId,
             MasterBatchId = dto.MasterBatchId,
-            BatchName = dto.BatchName.Trim(),
+            SemesterId = dto.SemesterId,
+            BatchName = name,
             BatchCode = code,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
@@ -129,6 +138,50 @@ public sealed class AdminBatchesController(ApplicationDbContext dbContext) : Con
         return StatusCode(201, new { batch.Id, batch.BatchName, batch.BatchCode, batch.CourseId });
     }
 
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateBatch(
+        int id,
+        [FromBody] SaveBatchDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(dto.BatchName) || string.IsNullOrWhiteSpace(dto.BatchCode))
+        {
+            return BadRequest(new { message = "Batch Name and Batch Code are required." });
+        }
+
+        var batch = await dbContext.CourseBatches.SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
+        if (batch is null)
+        {
+            return NotFound(new { message = "Batch not found." });
+        }
+
+        var code = dto.BatchCode.Trim().ToUpperInvariant();
+        var duplicateCode = await dbContext.CourseBatches
+            .AnyAsync(b => b.CourseId == batch.CourseId && b.Id != id && b.BatchCode == code, cancellationToken);
+        if (duplicateCode)
+        {
+            return Conflict(new { message = $"Batch code '{code}' already exists for this course." });
+        }
+
+        var name = dto.BatchName.Trim();
+        var duplicateName = await dbContext.CourseBatches
+            .AnyAsync(b => b.CourseId == batch.CourseId && b.Id != id && b.BatchName.ToLower() == name.ToLower(), cancellationToken);
+        if (duplicateName)
+        {
+            return Conflict(new { message = $"Batch name '{name}' already exists for this course." });
+        }
+
+        batch.BatchName = name;
+        batch.BatchCode = code;
+        batch.Schedule = string.IsNullOrWhiteSpace(dto.Schedule) ? null : dto.Schedule.Trim();
+        batch.StartDate = dto.StartDate;
+        batch.EndDate = dto.EndDate;
+        batch.SemesterId = dto.SemesterId;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { message = "Batch updated." });
+    }
+
     [HttpPut("{id:int}/teachers")]
     public async Task<IActionResult> AssignTeachers(
         int id,
@@ -163,6 +216,52 @@ public sealed class AdminBatchesController(ApplicationDbContext dbContext) : Con
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(new { message = "Batch teachers updated.", teacherCount = validTeacherIds.Count });
+    }
+
+    [HttpGet("students")]
+    public async Task<IActionResult> GetStudentsByBatchAndSection(
+        [FromQuery] string? batches,
+        [FromQuery] string? sections,
+        CancellationToken cancellationToken)
+    {
+        var batchList = (batches ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(b => b.ToLowerInvariant())
+            .Distinct()
+            .ToList();
+
+        var sectionList = (sections ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => s.ToUpperInvariant())
+            .Distinct()
+            .ToList();
+
+        var query = dbContext.Students.AsNoTracking().AsQueryable();
+
+        if (batchList.Count > 0)
+        {
+            query = query.Where(s => s.Batch != null && batchList.Contains(s.Batch.ToLower()));
+        }
+
+        if (sectionList.Count > 0)
+        {
+            query = query.Where(s => s.Section != null && sectionList.Contains(s.Section.ToUpper()));
+        }
+
+        var students = await query
+            .OrderBy(s => s.FullName)
+            .Select(s => new
+            {
+                s.Id,
+                s.StudentId,
+                s.FullName,
+                s.Email,
+                s.Batch,
+                s.Section
+            })
+            .ToListAsync(cancellationToken);
+
+        return Ok(students);
     }
 
     [HttpPost("{id:int}/students")]

@@ -56,10 +56,14 @@ $(function () {
         $.get("/api/notifications?take=15").done(renderBell);
     }
 
-    $(document).on("click", ".js-bell-notif-item", function () {
+    $(document).on("click", ".js-bell-notif-item", function (e) {
         const id = $(this).data("id");
+        const href = $(this).attr("href") || "/Notifications";
         if (id) {
-            $.post(`/api/notifications/${id}/read`);
+            e.preventDefault();
+            $.post(`/api/notifications/${id}/read`).always(function () {
+                window.location.href = href;
+            });
         }
     });
 
