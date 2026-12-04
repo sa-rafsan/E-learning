@@ -40,6 +40,11 @@ public sealed class UserService(
             FullName = dto.FullName.Trim(),
             Email = normalizedEmail,
             PhoneNumber = NormalizeOptional(dto.PhoneNumber),
+            DepartmentId = dto.DepartmentId,
+            CountryId = dto.CountryId,
+            DateOfBirth = dto.DateOfBirth,
+            Gender = NormalizeOptional(dto.Gender),
+            Address = NormalizeOptional(dto.Address),
             Role = UserRole.Teacher,
             Status = dto.Status,
             ImagePath = NormalizeOptional(dto.ImagePath),
@@ -173,6 +178,11 @@ public sealed class UserService(
         teacher.FullName = dto.FullName.Trim();
         teacher.Email = normalizedEmail;
         teacher.PhoneNumber = NormalizeOptional(dto.PhoneNumber);
+        teacher.DepartmentId = dto.DepartmentId;
+        teacher.CountryId = dto.CountryId;
+        teacher.DateOfBirth = dto.DateOfBirth;
+        teacher.Gender = NormalizeOptional(dto.Gender);
+        teacher.Address = NormalizeOptional(dto.Address);
         teacher.Status = dto.Status;
         if (!string.IsNullOrWhiteSpace(dto.ImagePath))
         {
@@ -352,6 +362,11 @@ public sealed class UserService(
         Status = user.Status.ToString(),
         StudentId = user.StudentId,
         Department = user.Department,
+        DepartmentId = user.DepartmentId,
+        CountryId = user.CountryId,
+        DateOfBirth = user.DateOfBirth,
+        Gender = user.Gender,
+        Address = user.Address,
         ImagePath = user.ImagePath,
         CreatedAtUtc = user.CreatedAtUtc,
         UpdatedAtUtc = user.UpdatedAtUtc

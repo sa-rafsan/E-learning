@@ -100,24 +100,51 @@
                 </div>
             </div>
 
-            <!-- Enrolled Students Tab (Course-wise) -->
-            <div id="tabEnrolledStudents">
+            <!-- Course Charts & Activity Overview (Default Tab) -->
+            <div id="tabEnrolledStudents" class="space-y-4">
                 <div class="ui-card p-5">
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                         <div>
-                            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Course-Wise Enrolled Students</h2>
-                            <p class="text-xs text-slate-500 mb-0">View students enrolled across your assigned courses and batches.</p>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Course-Wise Overview</h2>
+                            <p class="text-xs text-slate-500 mb-0">Click any course chart to view enrolled students, batches, and sections.</p>
+                        </div>
+                    </div>
+                    <div id="teacherCourseChartsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="py-8 text-center text-xs text-slate-400 col-span-full">Loading course charts...</div>
+                    </div>
+                </div>
+
+                <div class="ui-card p-5">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-0">Assignment &amp; Forum Submissions (Course Date Range)</h2>
+                            <p class="text-xs text-slate-500 mb-0">Submission counts within each course's start and end dates. Click a bar to inspect.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <select id="enrolledCourseFilter" class="ui-select text-xs py-1.5" style="min-width: 220px;">
+                            <select id="activityChartCourseFilter" class="ui-select text-xs py-1.5" style="min-width: 220px;">
                                 <option value="">All Assigned Courses</option>
                             </select>
-                            <input type="text" id="enrolledSearchInput" class="ui-input text-xs py-1.5" style="min-width: 220px;" placeholder="Search student name, ID, email..." />
                         </div>
                     </div>
-                    <div id="courseWiseEnrolledContainer">
-                        <div class="py-8 text-center text-xs text-slate-400">Loading enrolled students...</div>
+                    <div class="relative" style="height: 280px;">
+                        <canvas id="teacherActivityChart"></canvas>
                     </div>
+                </div>
+            </div>
+
+            <!-- Course Chart Detail Modal -->
+            <div id="courseDetailChartModal" class="ui-modal-backdrop" tabindex="-1" aria-hidden="true">
+                <div class="ui-modal-panel max-w-3xl w-full p-0 overflow-hidden">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                        <div>
+                            <h3 id="courseDetailModalTitle" class="text-base font-bold text-slate-900 dark:text-white mb-0">Course Details</h3>
+                            <p id="courseDetailModalSubtitle" class="text-xs text-slate-500 mb-0"></p>
+                        </div>
+                        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-ui-dismiss="modal">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="courseDetailModalBody" class="p-5 max-h-[70vh] overflow-y-auto space-y-4"></div>
                 </div>
             </div>
 
@@ -202,7 +229,9 @@
                         </div>
                         <div class="md:col-span-2">
                             <label for="rosterBatch" class="block text-xs font-semibold mb-1">Batch <span class="text-rose-500">*</span></label>
-                            <input type="text" id="rosterBatch" class="ui-input" value="70" />
+                            <select id="rosterBatch" class="ui-select">
+                                <option value="">Select Batch...</option>
+                            </select>
                         </div>
                         <div class="md:col-span-2">
                             <label for="rosterSection" class="block text-xs font-semibold mb-1">Section <span class="text-rose-500">*</span></label>
@@ -328,6 +357,7 @@
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="~/js/teacher-attendance.js" asp-append-version="true"></script>
     <script src="~/js/teacher-dashboard.js" asp-append-version="true"></script>
 }

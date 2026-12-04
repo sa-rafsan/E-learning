@@ -33,9 +33,16 @@ public sealed class AttendanceRepository(ApplicationDbContext dbContext) : IAtte
         string section,
         CancellationToken cancellationToken = default)
     {
+        var enrolledStudentIds = await dbContext.CourseEnrollments
+            .AsNoTracking()
+            .Where(e => e.Batch != null && (e.Batch.BatchCode == batch || e.Batch.BatchName == batch))
+            .Select(e => e.StudentId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
         return await dbContext.Students
             .AsNoTracking()
-            .Where(s => s.Batch == batch && s.Section == section)
+            .Where(s => s.Section != null && s.Section.ToUpper() == section && (s.Batch == batch || enrolledStudentIds.Contains(s.Id)))
             .OrderBy(s => s.StudentId)
             .ToListAsync(cancellationToken);
     }

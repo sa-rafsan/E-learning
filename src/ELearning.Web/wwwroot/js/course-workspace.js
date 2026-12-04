@@ -129,43 +129,61 @@ $(function () {
         const html = weeks.map(w => {
             const topicsHtml = (w.topics || []).length
                 ? w.topics.map(t => `
-                    <li class="d-flex justify-content-between align-items-center py-1 border-bottom small">
-                        <span><strong>${t.order}. ${esc(t.title)}</strong> ${t.description ? `<span class="text-muted">— ${esc(t.description)}</span>` : ""}</span>
-                        ${canManage ? `<button type="button" class="btn btn-sm btn-link text-danger p-0 btn-del-topic" data-id="${t.id}">Remove</button>` : ""}
+                    <li class="flex justify-between items-center gap-2 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                        <span class="text-slate-700 dark:text-slate-200"><strong class="text-slate-900 dark:text-white">${t.order}. ${esc(t.title)}</strong> ${t.description ? `<span class="text-slate-500">— ${esc(t.description)}</span>` : ""}</span>
+                        ${canManage ? `
+                            <span class="flex items-center gap-2 shrink-0">
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-xs btn-edit-topic" data-week-id="${w.id}" data-id="${t.id}" data-title="${esc(t.title)}" data-desc="${esc(t.description || "")}" data-order="${t.order}">Edit</button>
+                                <button type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-transparent border-0 p-0 cursor-pointer btn-del-topic" data-id="${t.id}">Remove</button>
+                            </span>` : ""}
                     </li>`).join("")
-                : '<li class="text-muted small">No topics added yet.</li>';
+                : '<li class="text-slate-400 text-xs py-2">No topics added yet.</li>';
 
             const matsHtml = (w.materials || []).length
                 ? w.materials.map(m => {
                     const href = m.filePath || m.externalUrl || "#";
-                    return `<a href="${esc(href)}" target="_blank" class="badge bg-light text-primary border text-decoration-none me-1 mb-1 p-2">${esc(m.title)} (${esc(m.materialType)})</a>`;
+                    return `
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                            <a href="${esc(href)}" target="_blank" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline no-underline">${esc(m.title)} (${esc(m.materialType)})</a>
+                            <button type="button" class="ui-btn ui-btn-outline ui-btn-xs btn-preview-mat" data-title="${esc(m.title)}" data-type="${esc(m.materialType)}" data-href="${esc(href)}" title="Preview"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                            ${canManage ? `
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-xs btn-edit-mat" data-week-id="${w.id}" data-id="${m.id}" data-title="${esc(m.title)}" data-type="${esc(m.materialType)}" data-url="${esc(m.externalUrl || "")}" title="Edit"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-xs text-rose-600 border-rose-200 hover:bg-rose-50 btn-del-mat" data-id="${m.id}" title="Delete"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+                            ` : ""}
+                        </div>`;
                 }).join("")
-                : '<span class="text-muted small">No learning materials yet.</span>';
+                : '<span class="text-slate-400 text-xs">No learning materials yet.</span>';
 
             const actsHtml = (w.activities || []).length
                 ? w.activities.map(a => {
                     const subBadge = a.mySubmission
-                        ? `<span class="badge bg-success-subtle text-success ms-1">${a.mySubmission.isEvaluated ? `Marks: ${a.mySubmission.obtainedMarks}/${a.maxMarks}` : "Submitted"}</span>`
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">${a.mySubmission.isEvaluated ? `Marks: ${a.mySubmission.obtainedMarks}/${a.maxMarks}` : "Submitted"}</span>`
                         : "";
-                    const lockText = !a.isUnlocked ? `<span class="badge bg-secondary-subtle text-secondary">Opens ${new Date(a.startAtUtc).toLocaleString()}</span>` : "";
+                    const lockText = !a.isUnlocked ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Opens ${new Date(a.startAtUtc).toLocaleString()}</span>` : "";
                     return `
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 border rounded bg-light mb-2">
-                            <div>
-                                <span class="badge bg-primary-subtle text-primary me-1">${esc(a.type)}</span>
-                                <strong class="small">${esc(a.title)}</strong> ${subBadge} ${lockText}
-                                <div class="text-muted" style="font-size:0.75rem;">
+                        <div class="flex flex-wrap justify-between items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${esc(a.type)}</span>
+                                    <strong class="text-xs font-bold text-slate-900 dark:text-white">${esc(a.title)}</strong> ${subBadge} ${lockText}
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                                     Start: ${new Date(a.startAtUtc).toLocaleString()} &bull; Deadline: ${new Date(a.submissionDeadlineUtc || a.endAtUtc).toLocaleString()} &bull; Max: ${a.maxMarks}
                                 </div>
                             </div>
-                            <div class="d-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-primary btn-open-activity" data-id="${a.id}" ${!a.isUnlocked && isStudent ? "disabled" : ""}>
-                                    ${isStudent ? "Open" : "Preview"}
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button type="button" class="ui-btn ui-btn-outline ui-btn-xs btn-open-activity" data-id="${a.id}" title="${isStudent ? "Open" : "Preview"}" ${!a.isUnlocked && isStudent ? "disabled" : ""}>
+                                    ${isStudent ? "Open" : `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`}
                                 </button>
-                                ${canManage ? `<button type="button" class="btn btn-sm btn-outline-dark btn-view-subs" data-id="${a.id}">Submissions (${a.submissionsCount})</button>` : ""}
+                                ${canManage ? `
+                                    <button type="button" class="ui-btn ui-btn-outline ui-btn-xs btn-edit-act" data-week-id="${w.id}" data-id="${a.id}" title="Edit"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+                                    ${a.submissionsCount === 0 ? `<button type="button" class="ui-btn ui-btn-outline ui-btn-xs text-rose-600 border-rose-200 hover:bg-rose-50 btn-del-act" data-id="${a.id}" title="Delete"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>` : ""}
+                                    <button type="button" class="ui-btn ui-btn-primary ui-btn-xs btn-view-subs" data-id="${a.id}">Submissions (${a.submissionsCount})</button>
+                                ` : ""}
                             </div>
                         </div>`;
                 }).join("")
-                : '<div class="text-muted small">No activities scheduled for this week.</div>';
+                : '<div class="text-slate-400 text-xs py-2">No activities scheduled for this week.</div>';
 
             const isOpen = openWeekIds.has(w.id);
             const topicCount = (w.topics || []).length;
@@ -301,11 +319,36 @@ $(function () {
             $.ajax({ url: `/api/workspace/topics/${$(this).data("id")}`, method: "DELETE", success: loadWorkspace });
         });
 
+        let editMaterialId = null;
+
         $(document).on("click", ".btn-add-mat", function () {
+            editMaterialId = null;
             $("#addMaterialForm")[0].reset();
             $("#matWeekId").val($(this).data("week-id"));
             $("#matFilePath").val("");
             addMaterialModal.show();
+        });
+
+        $(document).on("click", ".btn-edit-mat", function () {
+            editMaterialId = $(this).data("id");
+            $("#addMaterialForm")[0].reset();
+            $("#matWeekId").val($(this).data("week-id"));
+            $("#matTitle").val($(this).data("title") || "");
+            $("#matType").val($(this).data("type") || "File");
+            $("#matUrl").val($(this).data("url") || "");
+            $("#matFilePath").val("");
+            addMaterialModal.show();
+        });
+
+        $(document).on("click", ".btn-del-mat", function () {
+            const mId = $(this).data("id");
+            if (!confirm("Delete this learning material?")) return;
+            $.ajax({
+                url: `/api/workspace/materials/${mId}`,
+                method: "DELETE",
+                success: () => { showToast("Deleted", "Material deleted.", false); loadWorkspace(); },
+                error: xhr => showToast("Error", xhr.responseJSON?.message || "Unable to delete material.", true)
+            });
         });
 
         $("#matFileInput").on("change", function () {
@@ -326,8 +369,8 @@ $(function () {
             e.preventDefault();
             const wId = $("#matWeekId").val();
             $.ajax({
-                url: `/api/workspace/weeks/${wId}/materials`,
-                method: "POST",
+                url: editMaterialId ? `/api/workspace/materials/${editMaterialId}` : `/api/workspace/weeks/${wId}/materials`,
+                method: editMaterialId ? "PUT" : "POST",
                 contentType: "application/json",
                 data: JSON.stringify({
                     title: $("#matTitle").val(),
@@ -335,7 +378,7 @@ $(function () {
                     filePath: $("#matFilePath").val() || null,
                     externalUrl: $("#matUrl").val() || null
                 }),
-                success: () => { addMaterialModal.hide(); showToast("Added", "Material added.", false); loadWorkspace(); }
+                success: () => { editMaterialId = null; addMaterialModal.hide(); showToast("Saved", "Material saved.", false); loadWorkspace(); }
             });
         });
 
@@ -372,25 +415,44 @@ $(function () {
 
         $("#addActQuestionBtn").on("click", function () {
             $("#actQuestionsContainer").append(`
-                <div class="border rounded p-2 bg-light act-q-row">
-                    <div class="row g-1 mb-1">
-                        <div class="col-md-7"><input type="text" class="form-control form-control-sm q-text" placeholder="Question text..." required /></div>
-                        <div class="col-md-3">
-                            <select class="form-select form-select-sm q-type">
+                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2 act-q-row">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                        <div class="md:col-span-6"><input type="text" class="ui-input text-xs py-1.5 q-text" placeholder="Question text..." required /></div>
+                        <div class="md:col-span-3">
+                            <select class="ui-select text-xs py-1.5 q-type">
                                 <option value="1">MCQ</option><option value="2">True/False</option><option value="3">Short Answer</option>
                             </select>
                         </div>
-                        <div class="col-md-2"><input type="number" class="form-control form-control-sm q-marks" value="5" placeholder="Marks" /></div>
+                        <div class="md:col-span-2"><input type="number" class="ui-input text-xs py-1.5 q-marks" value="5" placeholder="Marks" /></div>
+                        <div class="md:col-span-1 flex justify-end">
+                            <button type="button" class="ui-btn ui-btn-outline ui-btn-xs text-rose-600 border-rose-200 hover:bg-rose-50 btn-remove-q-row" title="Remove Question">&times;</button>
+                        </div>
                     </div>
-                    <div class="row g-1">
-                        <div class="col-md-2"><input type="text" class="form-control form-control-sm q-a" placeholder="Option A" /></div>
-                        <div class="col-md-2"><input type="text" class="form-control form-control-sm q-b" placeholder="Option B" /></div>
-                        <div class="col-md-2"><input type="text" class="form-control form-control-sm q-c" placeholder="Option C" /></div>
-                        <div class="col-md-2"><input type="text" class="form-control form-control-sm q-d" placeholder="Option D" /></div>
-                        <div class="col-md-4"><input type="text" class="form-control form-control-sm q-ans" placeholder="Correct Answer (e.g. Option A)" /></div>
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+                        <div class="md:col-span-2"><input type="text" class="ui-input text-xs py-1.5 q-a" placeholder="Option A" /></div>
+                        <div class="md:col-span-2"><input type="text" class="ui-input text-xs py-1.5 q-b" placeholder="Option B" /></div>
+                        <div class="md:col-span-2"><input type="text" class="ui-input text-xs py-1.5 q-c" placeholder="Option C" /></div>
+                        <div class="md:col-span-2"><input type="text" class="ui-input text-xs py-1.5 q-d" placeholder="Option D" /></div>
+                        <div class="md:col-span-4"><input type="text" class="ui-input text-xs py-1.5 q-ans" placeholder="Correct Answer (e.g. Option A)" /></div>
                     </div>
                 </div>`);
             syncQuestionMaxMarks();
+        });
+
+        $(document).on("click", ".btn-remove-q-row", function () {
+            $(this).closest(".act-q-row").remove();
+            syncQuestionMaxMarks();
+        });
+
+        $(document).on("click", ".btn-del-act", function () {
+            const aId = $(this).data("id");
+            if (!confirm("Delete this activity? This cannot be undone.")) return;
+            $.ajax({
+                url: `/api/workspace/activities/${aId}`,
+                method: "DELETE",
+                success: () => { showToast("Deleted", "Activity deleted.", false); loadWorkspace(); },
+                error: xhr => showToast("Error", xhr.responseJSON?.message || "Unable to delete activity.", true)
+            });
         });
 
         $("#actFileInput").on("change", function () {
@@ -426,9 +488,9 @@ $(function () {
                 });
             });
 
-            $.ajax({
-                url: `/api/workspace/weeks/${wId}/activities`,
-                method: "POST",
+        $.ajax({
+                url: editActivityId ? `/api/workspace/activities/${editActivityId}` : `/api/workspace/weeks/${wId}/activities`,
+                method: editActivityId ? "PUT" : "POST",
                 contentType: "application/json",
                 data: JSON.stringify({
                     courseBatchId: $("#actBatchId").val() ? parseInt($("#actBatchId").val(), 10) : null,
@@ -444,8 +506,53 @@ $(function () {
                     attachmentPath: $("#actAttachmentPath").val() || null,
                     questions
                 }),
-                success: () => { createActivityModal.hide(); showToast("Created", "Activity scheduled.", false); loadWorkspace(); },
-                error: xhr => showToast("Error", xhr.responseJSON?.message || "Unable to create activity.", true)
+                success: () => { editActivityId = null; createActivityModal.hide(); showToast("Saved", "Activity saved.", false); loadWorkspace(); },
+                error: xhr => showToast("Error", xhr.responseJSON?.message || "Unable to save activity.", true)
+            });
+        });
+
+        let editActivityId = null;
+
+        $(document).on("click", ".btn-edit-act", function () {
+            const wId = $(this).data("week-id");
+            const aId = $(this).data("id");
+
+            $.get(`/api/workspace/activities/${aId}`).done(function (detail) {
+                editActivityId = detail.id;
+                $("#actWeekId").val(wId);
+                $("#actBatchId").val(detail.courseBatchId ? String(detail.courseBatchId) : "");
+                const typeMap = { Assignment: "1", LabReport: "2", Quiz: "3", Forum: "4", Examination: "5" };
+                if (detail.type && typeMap[detail.type] !== undefined) $("#actType").val(typeMap[detail.type]).trigger("change");
+                const statusMap = { Draft: "1", Scheduled: "2", Published: "3", Active: "4" };
+                if (detail.status && statusMap[detail.status] !== undefined) $("#actStatus").val(statusMap[detail.status]);
+                $("#actTitle").val(detail.title || "");
+                $("#actInstructions").val(detail.instructions || "");
+                $("#actMaxMarks").val(detail.maxMarks ?? 100);
+                $("#actTimeLimit").val(detail.timeLimitMinutes ?? "");
+                $("#actAllowLate").prop("checked", Boolean(detail.allowLateSubmission));
+                $("#actAttachmentPath").val(detail.attachmentPath || "");
+                $("#actCurrentAttachmentNote").remove();
+                if (detail.attachmentPath) {
+                    const fileName = detail.attachmentPath.split("/").pop();
+                    $("#actFileInput").after(`<div id="actCurrentAttachmentNote" class="text-[11px] text-indigo-600 mt-1">Current: <a href="${esc(detail.attachmentPath)}" target="_blank" class="underline">${esc(fileName)}</a></div>`);
+                }
+                if (detail.startAtUtc) $("#actStart").val(new Date(detail.startAtUtc).toISOString().slice(0, 16));
+                if (detail.endAtUtc) $("#actEnd").val(new Date(detail.endAtUtc).toISOString().slice(0, 16));
+                $("#actQuestionsContainer").empty();
+                (detail.questions || []).forEach(q => {
+                    $("#addActQuestionBtn").trigger("click");
+                    const $last = $("#actQuestionsContainer .act-q-row").last();
+                    const qTypeMap = { MultipleChoice: "1", TrueFalse: "2", ShortAnswer: "3" };
+                    $last.find(".q-text").val(q.questionText || "");
+                    if (q.type && qTypeMap[q.type] !== undefined) $last.find(".q-type").val(qTypeMap[q.type]);
+                    $last.find(".q-marks").val(q.marks ?? 1);
+                    $last.find(".q-a").val(q.optionA || "");
+                    $last.find(".q-b").val(q.optionB || "");
+                    $last.find(".q-c").val(q.optionC || "");
+                    $last.find(".q-d").val(q.optionD || "");
+                    $last.find(".q-ans").val(q.correctOption || "");
+                });
+                createActivityModal.show();
             });
         });
 
@@ -493,6 +600,23 @@ $(function () {
         });
     }
 
+    $(document).on("click", ".btn-preview-mat", function () {
+        const title = $(this).data("title") || "Material";
+        const type = $(this).data("type") || "";
+        const href = $(this).data("href") || "#";
+        $("#actDetailTitle").text(`${type}: ${title}`);
+        let body = "";
+        const lower = String(href).toLowerCase();
+        if (/\.(png|jpe?g|webp|gif|bmp|svg)(\?|$)/.test(lower)) {
+            body += `<div class="mb-3"><img src="${esc(href)}" alt="Preview" class="max-h-96 w-auto rounded-xl border border-slate-200 dark:border-slate-700" /></div>`;
+        } else if (/\.pdf(\?|$)/.test(lower)) {
+            body += `<div class="mb-3"><iframe src="${esc(href)}" class="w-full h-96 rounded-xl border border-slate-200 dark:border-slate-700"></iframe></div>`;
+        }
+        body += `<p class="mb-0"><a href="${esc(href)}" target="_blank" download class="ui-btn ui-btn-outline ui-btn-sm">Download</a></p>`;
+        $("#actDetailBody").html(body);
+        activityModal.show();
+    });
+
     $(document).on("click", ".btn-open-activity", function () {
         clearInterval(quizTimerInterval);
         const aId = $(this).data("id");
@@ -500,7 +624,13 @@ $(function () {
             $("#actDetailTitle").text(`${a.type}: ${a.title}`);
             let body = `<p class="small text-muted">${esc(a.instructions || "")}</p>`;
             if (a.attachmentPath) {
-                body += `<p><a href="${esc(a.attachmentPath)}" target="_blank" class="btn btn-sm btn-outline-primary">Download Attachment</a></p>`;
+                const lowerPath = a.attachmentPath.toLowerCase();
+                if (/\.(png|jpe?g|webp|gif|bmp|svg)(\?|$)/.test(lowerPath)) {
+                    body += `<div class="mb-3"><img src="${esc(a.attachmentPath)}" alt="Attachment Preview" class="max-h-80 w-auto rounded-xl border border-slate-200 dark:border-slate-700" /></div>`;
+                } else if (/\.pdf(\?|$)/.test(lowerPath)) {
+                    body += `<div class="mb-3"><iframe src="${esc(a.attachmentPath)}" class="w-full h-72 rounded-xl border border-slate-200 dark:border-slate-700"></iframe></div>`;
+                }
+                body += `<p class="mb-3"><a href="${esc(a.attachmentPath)}" target="_blank" download class="ui-btn ui-btn-outline ui-btn-sm">Download Attachment</a></p>`;
             }
 
             if (a.type === "Forum") {
@@ -514,6 +644,29 @@ $(function () {
                         <textarea class="form-control mb-2" id="forumContent" rows="2" placeholder="Write a comment..." required></textarea>
                         <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
                     </form>`;
+            } else if (!isStudent) {
+                body += `<div class="text-xs text-slate-500 mb-3">
+                    Start: ${new Date(a.startAtUtc).toLocaleString()} &bull; Deadline: ${new Date(a.submissionDeadlineUtc || a.endAtUtc).toLocaleString()} &bull; Max Marks: ${a.maxMarks}
+                    ${a.timeLimitMinutes ? ` &bull; Time Limit: ${a.timeLimitMinutes} mins` : ""}
+                </div>`;
+                if (a.questions && a.questions.length) {
+                    body += a.questions.map((q, idx) => `
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 mb-2">
+                            <div class="text-xs font-bold text-slate-900 dark:text-white mb-1">${idx + 1}. ${esc(q.questionText)} <span class="text-slate-400 font-normal">(${q.marks} pts)</span></div>
+                            ${q.type === "ShortAnswer"
+                                ? `<div class="text-xs text-slate-500 italic">Short Answer</div>`
+                                : `<ul class="list-disc pl-5 text-xs text-slate-700 dark:text-slate-300 space-y-0.5 mb-0">
+                                    ${[q.optionA, q.optionB, q.optionC, q.optionD].filter(Boolean).map(opt => `<li>${esc(opt)}${q.correctOption && opt === q.correctOption ? ' <span class="text-emerald-600 font-semibold">(Correct)</span>' : ""}</li>`).join("")}
+                                   </ul>`}
+                        </div>`).join("");
+                } else if (!a.instructions && !a.attachmentPath) {
+                    body += `<div class="text-xs text-slate-400 py-4 text-center">No questions or instructions added yet.</div>`;
+                }
+                if (!a.attachmentPath) {
+                    body += `<div class="mt-3 flex justify-end gap-2">
+                        <button type="button" class="ui-btn ui-btn-outline ui-btn-sm js-download-activity-preview">Download Preview</button>
+                    </div>`;
+                }
             } else if (isStudent) {
                 if (a.isBlockedByAttendance) {
                     const pct = typeof a.attendancePercentage === "number" ? `${a.attendancePercentage.toFixed(1)}%` : "below 70%";
@@ -573,6 +726,20 @@ $(function () {
             }
 
             $("#actDetailBody").html(body);
+            $(".js-download-activity-preview").off("click").on("click", function () {
+                const lines = [`${a.type}: ${a.title}`, a.instructions ? `Instructions: ${a.instructions}` : "", ""];
+                (a.questions || []).forEach((q, idx) => {
+                    lines.push(`${idx + 1}. ${q.questionText} (${q.marks} pts)`);
+                    [q.optionA, q.optionB, q.optionC, q.optionD].filter(Boolean).forEach(opt => lines.push(`   - ${opt}`));
+                });
+                const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = `${(a.title || "activity").replace(/[^a-z0-9]/gi, "_")}.txt`;
+                link.click();
+                URL.revokeObjectURL(url);
+            });
             activityModal.show();
         }).fail(xhr => showToast("Unavailable", xhr.responseJSON?.message || "Cannot open activity.", true));
     });

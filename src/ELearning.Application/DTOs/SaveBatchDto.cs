@@ -22,6 +22,8 @@ public sealed class SaveBatchDto
 
     public int? MasterBatchId { get; set; }
 
+    public int? SemesterId { get; set; }
+
     public List<int>? MasterSectionIds { get; set; }
 }
 

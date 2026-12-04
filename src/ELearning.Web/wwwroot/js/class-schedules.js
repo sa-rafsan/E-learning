@@ -111,36 +111,55 @@
         const courseId = $("#schedCourseId").val();
         const batchSel = $("#schedBatchId");
         const current = batchSel.val();
+
+        if (!courseId) {
+            batchSel.empty().append(`<option value="">-- Select Course First --</option>`);
+            $("#schedTeacherId").val("");
+            filterSectionOptionsByBatch();
+            return;
+        }
+
         const allCourseBatches = optionsData.batches || [];
-        const courseBatches = courseId ? allCourseBatches.filter(b => String(b.courseId) === String(courseId)) : allCourseBatches;
+        const courseBatches = allCourseBatches.filter(b => String(b.courseId) === String(courseId));
 
         batchSel.empty().append(`<option value="">-- Select Batch --</option>`);
         if (courseBatches.length > 0) {
             courseBatches.forEach(b => {
                 const bName = b.batchName || b.name || "";
                 const bLabel = b.batchCode ? `${bName} (${b.batchCode})` : bName;
-                batchSel.append(`<option value="${b.id}" data-course-id="${b.courseId}" data-name="${esc(bName)}" data-code="${esc(b.batchCode || "")}" data-sections="${esc(JSON.stringify(b.sections || []))}">${esc(bLabel)}</option>`);
+                batchSel.append(`<option value="${b.id}" data-course-id="${b.courseId}" data-teacher-id="${b.teacherId || ""}" data-name="${esc(bName)}" data-code="${esc(b.batchCode || "")}" data-sections="${esc(JSON.stringify(b.sections || []))}">${esc(bLabel)}</option>`);
             });
         } else {
-            (optionsData.masterBatches || []).forEach(mb => {
-                const bLabel = mb.code ? `${mb.name} (${mb.code})` : mb.name;
-                batchSel.append(`<option value="mb:${mb.id}" data-master-id="${mb.id}" data-name="${esc(mb.name)}" data-code="${esc(mb.code || "")}" data-sections="${esc(JSON.stringify(mb.sections || []))}">${esc(bLabel)}</option>`);
-            });
+            batchSel.append(`<option value="" disabled>No batches found for this course</option>`);
         }
+
         if (current && batchSel.find(`option[value="${current}"]`).length) {
             batchSel.val(current);
+        } else {
+            $("#schedTeacherId").val("");
         }
         filterSectionOptionsByBatch();
     }
 
     function filterSectionOptionsByBatch(customCurrent = null) {
         const batchVal = $("#schedBatchId").val() || "";
-        const secSel = $("#schedSection");
-        const current = customCurrent !== null ? customCurrent : secSel.val();
+        const $secHidden = $("#schedSection");
+        const $secDisplay = $("#schedSectionDisplay");
 
         if (!batchVal) {
-            secSel.empty().append(`<option value="">-- Select Batch First --</option>`);
+            $secHidden.val("");
+            $secDisplay.val("");
             return;
+        }
+
+        // Auto-select teacher from batch (fallback to course teacher)
+        const batchTeacherId = $("#schedBatchId option:selected").attr("data-teacher-id") || "";
+        if (batchTeacherId) {
+            $("#schedTeacherId").val(batchTeacherId);
+        } else {
+            const courseId = $("#schedCourseId").val();
+            const course = (optionsData.courses || []).find(c => String(c.id) === String(courseId));
+            $("#schedTeacherId").val(course?.teacherId ? String(course.teacherId) : "");
         }
 
         let sectionsList = [];
@@ -156,18 +175,12 @@
         }
 
         sectionsList = [...new Set(sectionsList.filter(Boolean))];
+        const joined = customCurrent !== null && customCurrent !== ""
+            ? customCurrent
+            : sectionsList.join(", ");
 
-        secSel.empty().append(`<option value="">-- Select Section --</option>`);
-        sectionsList.forEach(sec => {
-            secSel.append(`<option value="${esc(sec)}">Section ${esc(sec)}</option>`);
-        });
-        if (current) {
-            if (!secSel.find(`option`).filter((_, o) => o.value.toLowerCase() === current.toLowerCase()).length) {
-                secSel.append(`<option value="${esc(current)}">Section ${esc(current)}</option>`);
-            }
-            const matched = secSel.find(`option`).filter((_, o) => o.value.toLowerCase() === current.toLowerCase()).first().val();
-            secSel.val(matched || current);
-        }
+        $secHidden.val(joined);
+        $secDisplay.val(joined ? joined.split(",").map(s => `Section ${s.trim()}`).join(", ") : "No sections assigned");
     }
 
     function getBatchSectionStudentIdSet() {
@@ -175,7 +188,8 @@
         const batchId = batchVal && !batchVal.startsWith("mb:") ? Number(batchVal) : 0;
         const batchName = ($("#schedBatchId option:selected").data("name") || "").toString().trim().toLowerCase();
         const batchCode = ($("#schedBatchId option:selected").data("code") || "").toString().trim().toLowerCase();
-        const section = ($("#schedSection").val() || "").trim().toLowerCase();
+        const sectionRaw = ($("#schedSection").val() || "").trim().toLowerCase();
+        const sectionSet = new Set(sectionRaw ? sectionRaw.split(",").map(s => s.trim()).filter(Boolean) : []);
 
         const enrolledInBatch = new Set(
             (optionsData.enrollments || [])
@@ -184,13 +198,13 @@
         );
 
         const result = new Set();
-        if (!batchVal && !section) return result;
+        if (!batchVal && sectionSet.size === 0) return result;
 
         (optionsData.students || []).forEach(s => {
             const stuBatch = (s.batch || "").trim().toLowerCase();
             const stuSec = (s.section || "").trim().toLowerCase();
             const matchBatch = !batchVal || enrolledInBatch.has(s.id) || (batchName && stuBatch === batchName) || (batchCode && stuBatch === batchCode);
-            const matchSec = !section || stuSec === section;
+            const matchSec = sectionSet.size === 0 || sectionSet.has(stuSec);
             if (matchBatch && matchSec) {
                 result.add(s.id);
             }
@@ -376,12 +390,15 @@
         if (isAdmin) {
             $("#adminScheduleFields").removeClass("hidden");
             $("#adminStudentsSection").removeClass("hidden");
-            $("#schedCourseId, #schedBatchId, #schedTeacherId, #schedSection").prop("required", true);
+            $("#schedCourseId, #schedBatchId").prop("required", true);
         } else {
             $("#adminScheduleFields").addClass("hidden");
             $("#adminStudentsSection").addClass("hidden");
-            $("#schedCourseId, #schedBatchId, #schedTeacherId, #schedSection").prop("required", false);
+            $("#schedCourseId, #schedBatchId").prop("required", false);
         }
+
+        $("#schedAllDays").prop("checked", false);
+        $('input[name="schedDays"]').prop("checked", false);
 
         if (schedule) {
             $("#scheduleModalTitle").text(isAdmin ? "Edit Class Schedule" : `Reschedule: ${schedule.courseCode} - ${schedule.courseTitle}`);
@@ -390,8 +407,8 @@
             filterBatchOptionsByCourse();
             $("#schedBatchId").val(schedule.courseBatchId || "");
             filterSectionOptionsByBatch(schedule.section || "");
-            $("#schedTeacherId").val(schedule.teacherId);
-            $("#schedDayOfWeek").val(String(schedule.dayOfWeek));
+            if (schedule.teacherId) $("#schedTeacherId").val(schedule.teacherId);
+            $(`input[name="schedDays"][value="${schedule.dayOfWeek}"]`).prop("checked", true);
             $("#schedStartTime").val(schedule.startTime || "09:00");
             $("#schedEndTime").val(schedule.endTime || "10:30");
             $("#schedRoom").val(schedule.room || "");
@@ -401,7 +418,8 @@
             $("#scheduleModalTitle").text("Add Class Schedule");
             $("#scheduleModalSubtitle").text("Batch & Section students are auto-selected; you can also add extra students.");
             $("#scheduleForm")[0].reset();
-            $("#schedDayOfWeek").val(selectedDay !== "" ? selectedDay : "0");
+            const defaultDay = selectedDay !== "" ? selectedDay : "0";
+            $(`input[name="schedDays"][value="${defaultDay}"]`).prop("checked", true);
             $("#schedStartTime").val("09:00");
             $("#schedEndTime").val("10:30");
             filterBatchOptionsByCourse();
@@ -437,7 +455,14 @@
         filterSectionOptionsByBatch();
         applyBatchSectionAutoSelect();
     });
-    $("#schedSection").on("change", applyBatchSectionAutoSelect);
+    $("#schedAllDays").on("change", function () {
+        $('input[name="schedDays"]').prop("checked", this.checked);
+    });
+    $(document).on("change", 'input[name="schedDays"]', function () {
+        const total = $('input[name="schedDays"]').length;
+        const checked = $('input[name="schedDays"]:checked').length;
+        $("#schedAllDays").prop("checked", total > 0 && total === checked);
+    });
     $("#studentPickerSearch").on("input", renderStudentPicker);
 
     $(document).on("change", ".sched-student-cb", function () {
@@ -510,6 +535,12 @@
         $("#scheduleModalError").empty();
 
         const id = $("#schedId").val();
+        const selectedDays = $('input[name="schedDays"]:checked').map((_, el) => Number(el.value)).get();
+        if (selectedDays.length === 0) {
+            $("#scheduleModalError").html(`<div class="ui-alert ui-alert-danger text-xs">Please select at least one day of week.</div>`);
+            return;
+        }
+
         const batchVal = ($("#schedBatchId").val() || "").toString();
         const isMasterBatch = batchVal.startsWith("mb:");
         const payload = {
@@ -517,7 +548,8 @@
             courseBatchId: batchVal && !isMasterBatch ? Number(batchVal) : null,
             masterBatchId: isMasterBatch ? Number(batchVal.slice(3)) : null,
             teacherId: $("#schedTeacherId").val() ? Number($("#schedTeacherId").val()) : null,
-            dayOfWeek: Number($("#schedDayOfWeek").val()),
+            dayOfWeek: selectedDays[0],
+            daysOfWeek: selectedDays,
             startTime: $("#schedStartTime").val(),
             endTime: $("#schedEndTime").val(),
             section: $("#schedSection").val() || null,

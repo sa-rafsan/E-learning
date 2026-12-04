@@ -3,6 +3,10 @@ $(function () {
     let teacherOptions = [];
     let studentOptions = [];
     let currentManageCourseId = null;
+    let currentManageCourseCode = "";
+    let currentManageCourseWeeks = 12;
+    let batchNameManuallyEdited = false;
+    let batchCodeManuallyEdited = false;
     let currentCourseBatches = [];
 
     const createCourseModalEl = document.getElementById("createCourseModal");
@@ -314,9 +318,10 @@ $(function () {
             </div>`).join("");
     }
 
-    function buildStudentDropdownMenuHtml(selectedStudentIds) {
+    function buildStudentDropdownMenuHtml(selectedStudentIds, customStudentsList) {
+        const list = customStudentsList || studentOptions;
         const selectedSet = new Set((selectedStudentIds || []).map(String));
-        const items = studentOptions.map((s, idx) => {
+        const items = list.map((s, idx) => {
             const isHidden = idx >= 30 && !selectedSet.has(String(s.id)) ? "d-none" : "";
             return `
             <div class="form-check py-1 row-student-item ${isHidden}" data-idx="${idx}" data-search="${escapeHtml((s.studentId + " " + s.fullName).toLowerCase())}">
@@ -324,13 +329,92 @@ $(function () {
                 <label class="form-check-label small w-100" for="rs_${Date.now()}_${idx}">${escapeHtml(s.studentId)} - ${escapeHtml(s.fullName)}</label>
             </div>`;
         }).join("");
-        const capNote = studentOptions.length > 30
-            ? `<div class="text-muted small pt-1 row-student-cap-note">Showing 30 of ${studentOptions.length} — search above for more.</div>`
+        const capNote = list.length > 30
+            ? `<div class="text-muted small pt-1 row-student-cap-note">Showing 30 of ${list.length} — search above for more.</div>`
             : "";
         return `
-            <input type="search" class="form-control form-control-sm mb-2 row-student-search" placeholder="Search student ID or name..." />
+            <input type="search" class="ui-input text-xs py-1.5 w-full mb-2 row-student-search" placeholder="Search student ID or name..." />
             <div class="row-student-list">${items || '<div class="text-muted small">No students found.</div>'}</div>${capNote}`;
     }
+
+    function refreshRowStudentsFromBackend($row) {
+        const batches = [];
+        $row.find(".row-batch-cb:checked").each(function () { batches.push($(this).val()); });
+        const sections = [];
+        $row.find(".row-section-cb:checked").each(function () { sections.push($(this).val()); });
+
+        const keptStudentIds = [];
+        $row.find(".row-student-cb:checked").each(function () { keptStudentIds.push($(this).val()); });
+
+        $.get("/api/admin/batches/students", {
+            batches: batches.join(","),
+            sections: sections.join(",")
+        }).done(function (students) {
+            const $menu = $row.find("#manageStudentMenu");
+            $menu.html(buildStudentDropdownMenuHtml(keptStudentIds, students || []));
+            const count = $menu.find(".row-student-cb:checked").length;
+            $row.find(".row-student-label").text(count ? `${count} student(s)` : "Select Students...");
+        });
+    }
+
+    function autoGenerateBatchNameAndCode() {
+        if ($("#manageEditCourseBatchId").val()) return;
+
+        const $row = $(".manage-assignment-row").first();
+        if (!$row.length) return;
+
+        const batches = [];
+        $row.find(".row-batch-cb:checked").each(function () { batches.push($(this).val()); });
+        const sections = [];
+        $row.find(".row-section-cb:checked").each(function () { sections.push($(this).val()); });
+
+        const teacherVal = $row.find(".row-teacher-select").val();
+        const teacherRaw = teacherVal ? $.trim($row.find(".row-teacher-select option:selected").text()).split("(")[0].trim() : "";
+        const teacherShort = teacherRaw ? teacherRaw.split(/\s+/)[0] : "";
+        const teacherCode = teacherRaw ? teacherRaw.replace(/[^a-zA-Z0-9]/g, "").substring(0, 3).toUpperCase() : "";
+
+        const nameParts = [
+            currentManageCourseCode,
+            batches.join("+"),
+            sections.join("+"),
+            teacherShort
+        ].filter(Boolean);
+
+        const codeParts = [
+            currentManageCourseCode ? currentManageCourseCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() : "",
+            batches.map(b => b.replace(/[^a-zA-Z0-9]/g, "").toUpperCase()).join(""),
+            sections.map(s => s.replace(/[^a-zA-Z0-9]/g, "").toUpperCase()).join(""),
+            teacherCode
+        ].filter(Boolean);
+
+        if (!batchNameManuallyEdited) {
+            $("#manageBatchNameInput").val(nameParts.join(" - "));
+        }
+        if (!batchCodeManuallyEdited) {
+            $("#manageBatchCodeInput").val(codeParts.join("-"));
+        }
+    }
+
+    $("#manageBatchStartDate").on("change", function () {
+        const val = $(this).val();
+        if (!val) return;
+        const d = new Date(val + "T00:00:00");
+        if (isNaN(d.getTime())) return;
+        d.setDate(d.getDate() + (currentManageCourseWeeks * 7));
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        $("#manageBatchEndDate").val(`${yyyy}-${mm}-${dd}`);
+    });
+
+    $("#manageBatchNameInput").on("input", function () {
+        batchNameManuallyEdited = $(this).val().trim().length > 0;
+    });
+    $("#manageBatchCodeInput").on("input", function () {
+        batchCodeManuallyEdited = $(this).val().trim().length > 0;
+    });
+
+    $(document).on("change", ".row-teacher-select", autoGenerateBatchNameAndCode);
 
     function createAssignmentRowHtml(batchCodes, teacherId, studentIds, firstCourseBatchId, selectedSections) {
         const batchLabel = (batchCodes && batchCodes.length) ? batchCodes.join(", ") : "Select Batch(es)...";
@@ -429,6 +513,18 @@ $(function () {
         if (!course) return;
 
         currentManageCourseId = course.id;
+        currentManageCourseCode = course.courseCode || "";
+        currentManageCourseWeeks = course.durationWeeks || 12;
+        batchNameManuallyEdited = false;
+        batchCodeManuallyEdited = false;
+
+        $.get("/api/admin/master-data/semesters").done(function (semesters) {
+            const $sem = $("#manageSemesterSelect");
+            $sem.find("option:not(:first)").remove();
+            (semesters || []).forEach(s => {
+                $sem.append(`<option value="${s.id}">${escapeHtml(s.name)}</option>`);
+            });
+        });
         $("#manageCourseId").val(course.id);
         $("#manageCourseTitle").text(course.title);
         $("#manageCourseWorkspaceLink").attr("href", `/Workspace/Course/${course.id}`);
@@ -478,6 +574,8 @@ $(function () {
             const count = $row.find(".row-student-cb:checked").length;
             $row.find(".row-student-label").text(count ? `${count} student(s)` : "Select Students...");
         }
+        refreshRowStudentsFromBackend($row);
+        autoGenerateBatchNameAndCode();
     });
 
     $(document).on("change", ".row-student-cb", function () {
@@ -503,6 +601,8 @@ $(function () {
             const count = $row.find(".row-student-cb:checked").length;
             $row.find(".row-student-label").text(count ? `${count} student(s)` : "Select Students...");
         }
+        refreshRowStudentsFromBackend($row);
+        autoGenerateBatchNameAndCode();
     });
 
     $(document).on("input", ".row-student-search", function () {
@@ -564,6 +664,7 @@ $(function () {
                 contentType: "application/json",
                 data: JSON.stringify({
                     courseId: currentManageCourseId,
+                    semesterId: $("#manageSemesterSelect").val() ? Number($("#manageSemesterSelect").val()) : null,
                     batchName: b.name,
                     batchCode: b.code,
                     schedule: null,
@@ -634,6 +735,7 @@ $(function () {
 
     function resetManageBatchForm() {
         $("#manageEditCourseBatchId").val("");
+        $("#manageSemesterSelect").val("");
         $("#manageCreateBatchForm")[0].reset();
         const today = new Date().toISOString().split("T")[0];
         $("#manageBatchStartDate").val(today);
@@ -648,6 +750,7 @@ $(function () {
         const b = currentCourseBatches.find(x => x.id === bId);
         if (!b) return;
         $("#manageEditCourseBatchId").val(b.id);
+        $("#manageSemesterSelect").val(b.semesterId ? String(b.semesterId) : "");
         $("#manageBatchNameInput").val(b.batchName);
         $("#manageBatchCodeInput").val(b.batchCode);
         $("#manageBatchScheduleInput").val(b.schedule || "");
@@ -704,6 +807,21 @@ $(function () {
 
         if (editBatchId) {
             $.when(
+                $.ajax({
+                    url: `/api/admin/batches/${editBatchId}`,
+                    method: "PUT",
+                    contentType: "application/json",
+                    data: JSON.stringify({
+                        courseId: currentManageCourseId,
+                        semesterId: $("#manageSemesterSelect").val() ? Number($("#manageSemesterSelect").val()) : null,
+                        batchName: $("#manageBatchNameInput").val(),
+                        batchCode: $("#manageBatchCodeInput").val(),
+                        schedule: $("#manageBatchScheduleInput").val() || null,
+                        startDate: $("#manageBatchStartDate").val(),
+                        endDate: $("#manageBatchEndDate").val(),
+                        status: 1
+                    })
+                }),
                 $.ajax({ url: `/api/admin/batches/${editBatchId}/teachers`, method: "PUT", contentType: "application/json", data: JSON.stringify({ teacherIds }) }),
                 $.ajax({ url: `/api/admin/batches/${editBatchId}/students`, method: "POST", contentType: "application/json", data: JSON.stringify({ studentIds, batch: null, section: null }) }),
                 $.ajax({ url: `/api/admin/batches/${editBatchId}/master-refs`, method: "PUT", contentType: "application/json", data: JSON.stringify({ masterBatchId, masterSectionIds }) })

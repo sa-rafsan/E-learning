@@ -25,6 +25,47 @@ $(function () {
         $("#rosterDate").val(today);
     }
 
+    let currentCourseBatches = [];
+
+    function populateSectionsForSelectedBatch() {
+        const batchVal = ($("#rosterBatch").val() || "").trim();
+        const batch = currentCourseBatches.find(b => (b.batchCode || b.batchName) === batchVal);
+        const sections = batch
+            ? [...new Set((batch.enrolledStudents || []).map(s => s.section).filter(Boolean))].sort()
+            : [];
+
+        const $sec = $("#rosterSection");
+        $sec.empty();
+        if (sections.length > 0) {
+            sections.forEach(s => $sec.append(`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`));
+        } else {
+            $sec.append(`<option value="A">A</option>`);
+        }
+    }
+
+    function loadCourseBatchesAndSections(courseId) {
+        if (!courseId) return;
+        $.get(`/api/workspace/courses/${courseId}`)
+            .done(function (data) {
+                currentCourseBatches = (data && data.general && data.general.batches) ? data.general.batches : [];
+                const $batch = $("#rosterBatch");
+                $batch.empty();
+                if (currentCourseBatches.length > 0) {
+                    currentCourseBatches.forEach(b => {
+                        const val = b.batchCode || b.batchName || "";
+                        const label = b.batchCode ? `${b.batchName} (${b.batchCode})` : b.batchName;
+                        $batch.append(`<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`);
+                    });
+                } else {
+                    $batch.append(`<option value="">No batches</option>`);
+                }
+                populateSectionsForSelectedBatch();
+                if ($("#rosterBatch").val() && $("#rosterSection").val() && $("#rosterDate").val()) {
+                    $("#rosterFilterForm").trigger("submit");
+                }
+            });
+    }
+
     function loadCourses() {
         $.get("/api/attendance/courses")
             .done(function (courses) {
@@ -32,9 +73,29 @@ $(function () {
                     `<option value="${c.id}">${escapeHtml(c.title)}</option>`
                 );
                 $("#rosterCourse").html(options.join(""));
+                if (courses.length > 0) {
+                    loadCourseBatchesAndSections(courses[0].id);
+                }
             })
             .fail(() => showAlert("Failed to load courses.", "danger"));
     }
+
+    $("#rosterCourse").on("change", function () {
+        loadCourseBatchesAndSections($(this).val());
+    });
+
+    $("#rosterBatch").on("change", function () {
+        populateSectionsForSelectedBatch();
+        if ($("#rosterBatch").val() && $("#rosterSection").val() && $("#rosterDate").val()) {
+            $("#rosterFilterForm").trigger("submit");
+        }
+    });
+
+    $("#rosterSection, #rosterDate").on("change", function () {
+        if ($("#rosterCourse").val() && $("#rosterBatch").val() && $("#rosterSection").val() && $("#rosterDate").val()) {
+            $("#rosterFilterForm").trigger("submit");
+        }
+    });
 
     function updateSummaryCounts() {
         let total = 0, present = 0, absent = 0, late = 0, excused = 0;

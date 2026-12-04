@@ -132,6 +132,11 @@ public sealed class UserRepository(
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 Department = user.Department,
+                DepartmentId = user.DepartmentId,
+                CountryId = user.CountryId,
+                DateOfBirth = user.DateOfBirth,
+                Gender = user.Gender,
+                Address = user.Address,
                 ImagePath = user.ImagePath,
                 CreatedAtUtc = user.CreatedAtUtc
             };
@@ -150,6 +155,11 @@ public sealed class UserRepository(
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 Department = user.Department,
+                DepartmentId = user.DepartmentId,
+                CountryId = user.CountryId,
+                DateOfBirth = user.DateOfBirth,
+                Gender = user.Gender,
+                Address = user.Address,
                 ImagePath = user.ImagePath,
                 CreatedAtUtc = user.CreatedAtUtc
             };
@@ -220,6 +230,11 @@ public sealed class UserRepository(
                 teacherProfile.Email = user.Email;
                 teacherProfile.PhoneNumber = user.PhoneNumber;
                 teacherProfile.Department = user.Department;
+                teacherProfile.DepartmentId = user.DepartmentId;
+                teacherProfile.CountryId = user.CountryId;
+                teacherProfile.DateOfBirth = user.DateOfBirth;
+                teacherProfile.Gender = user.Gender;
+                teacherProfile.Address = user.Address;
                 if (user.ImagePath is not null)
                 {
                     teacherProfile.ImagePath = user.ImagePath;
@@ -288,6 +303,11 @@ public sealed class UserRepository(
         Status = appUser.Status,
         StudentId = appUser.StudentProfile?.StudentId ?? appUser.StudentId,
         Department = appUser.StudentProfile?.Department ?? appUser.TeacherProfile?.Department ?? appUser.Department,
+        DepartmentId = appUser.TeacherProfile?.DepartmentId,
+        CountryId = appUser.TeacherProfile?.CountryId,
+        DateOfBirth = appUser.TeacherProfile?.DateOfBirth,
+        Gender = appUser.TeacherProfile?.Gender,
+        Address = appUser.TeacherProfile?.Address,
         ImagePath = appUser.StudentProfile?.ImagePath ?? appUser.TeacherProfile?.ImagePath,
         CreatedAtUtc = appUser.CreatedAtUtc,
         UpdatedAtUtc = appUser.UpdatedAtUtc
