@@ -192,6 +192,7 @@ public sealed class CourseWorkspaceController(
 
         var course = await dbContext.Courses
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(c => c.Teacher)
                 .ThenInclude(t => t!.Qualifications)
             .Include(c => c.Batches)
@@ -537,6 +538,7 @@ public sealed class CourseWorkspaceController(
     {
         var activity = await dbContext.WeekActivities
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(a => a.Week)
             .Include(a => a.Questions)
             .Include(a => a.ForumPosts)

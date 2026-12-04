@@ -132,6 +132,7 @@ public sealed class ClassSchedulesController(
             .ToListAsync(cancellationToken);
 
         var rawCourseBatches = await dbContext.CourseBatches.AsNoTracking()
+            .AsSplitQuery()
             .Include(b => b.MasterBatch)
             .Include(b => b.BatchSections)
                 .ThenInclude(bs => bs.MasterSection)

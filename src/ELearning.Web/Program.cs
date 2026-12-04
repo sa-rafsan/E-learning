@@ -176,10 +176,11 @@ using (var scope = app.Services.CreateScope())
     var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("StartupSeeder");
 
     await dbContext.Database.MigrateAsync();
+    await CountryDataSeeder.SeedAsync(dbContext);
     await AdminDataSeeder.SeedAsync(dbContext, userManager, roleManager, adminOptions, logger);
     await UserDataSeeder.SeedAsync(dbContext, userManager, logger);
     await CourseDataSeeder.SeedAsync(dbContext);
-    await CountryDataSeeder.SeedAsync(dbContext);
+    await PresentationDataSeeder.SeedAsync(dbContext);
 }
 
 app.Run();
